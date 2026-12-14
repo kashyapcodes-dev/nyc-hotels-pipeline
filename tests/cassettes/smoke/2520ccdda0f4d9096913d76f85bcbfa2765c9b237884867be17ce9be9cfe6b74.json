@@ -1,0 +1,128 @@
+{
+  "key": "2520ccdda0f4d9096913d76f85bcbfa2765c9b237884867be17ce9be9cfe6b74",
+  "request": {
+    "beta": "server-side-fallback-2026-07-01",
+    "body": {
+      "fallbacks": "default",
+      "max_tokens": 16000,
+      "messages": [
+        {
+          "content": "{\n  \"message\": \"hello from nychotels\"\n}",
+          "role": "user"
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "output_config": {
+        "effort": "medium",
+        "format": {
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "echoed": {
+                "description": "Exactly what the echo tool returned.",
+                "title": "Echoed",
+                "type": "string"
+              }
+            },
+            "required": [
+              "echoed"
+            ],
+            "title": "EchoOut",
+            "type": "object"
+          },
+          "type": "json_schema"
+        }
+      },
+      "system": [
+        {
+          "cache_control": {
+            "type": "ephemeral"
+          },
+          "text": "You are a harness smoke test. Call the `echo` tool exactly once with the user's `message` as `text`. Then give the final answer with `echoed` set to the tool's result.",
+          "type": "text"
+        }
+      ],
+      "tools": [
+        {
+          "description": "Return the given text.",
+          "input_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "description": "Text to echo back.",
+                "title": "Text",
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "title": "EchoArgs",
+            "type": "object"
+          },
+          "name": "echo",
+          "strict": true
+        }
+      ]
+    },
+    "method": "POST",
+    "path": "/v1/messages"
+  },
+  "response": {
+    "body": {
+      "container": null,
+      "content": [
+        {
+          "caller": {
+            "type": "direct"
+          },
+          "id": "toolu_01QETRELBXAVAiot93hk2BB9",
+          "input": {
+            "text": "hello from nychotels"
+          },
+          "name": "echo",
+          "type": "tool_use"
+        }
+      ],
+      "diagnostics": null,
+      "id": "msg_011ChWCmowhjHrhart6feocZ",
+      "model": "claude-sonnet-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 613,
+        "inference_geo": "global",
+        "input_tokens": 93,
+        "iterations": [
+          {
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 0,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 613,
+            "input_tokens": 93,
+            "model": null,
+            "output_tokens": 52,
+            "type": "message"
+          }
+        ],
+        "output_tokens": 52,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      }
+    },
+    "status": 200
+  }
+}

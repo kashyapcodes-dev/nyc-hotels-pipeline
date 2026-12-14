@@ -1,0 +1,29 @@
+description: A cheap-stay site still lists the hotel under its former name; the hotel's site and an OTA
+  give the current name.
+hotel:
+  name: Ashgrove Hotel
+  address: 120 E 29th St, New York, NY 10016
+claim:
+  attribute: name
+  value: Vesper Harbor Inn
+  url: https://www.budgetbeds.example/vesper-harbor-inn
+  file: vesper_budgetbeds.html
+  quote: Vesper Harbor Inn, 120 East 29th Street
+pages:
+  https://www.ashgrovehotel.example/about: ashgrove_official.html
+  https://www.staybooker.example/ny/ashgrove-hotel: ashgrove_ota.html
+search:
+  Ashgrove Hotel:
+  - url: https://www.budgetbeds.example/vesper-harbor-inn
+    title: Vesper Harbor Inn - BudgetBeds
+    snippet: A budget stay near Madison Square Park.
+  - url: https://www.ashgrovehotel.example/about
+    title: About | The Ashgrove Hotel
+    snippet: About the hotel.
+  - url: https://www.staybooker.example/ny/ashgrove-hotel
+    title: The Ashgrove Hotel | StayBooker
+    snippet: Book The Ashgrove Hotel.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

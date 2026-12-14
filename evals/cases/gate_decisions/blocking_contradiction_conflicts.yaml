@@ -1,0 +1,16 @@
+description: A tier-1 contradiction blocks a tier-2 claim that a tier-3 page supports; the claim is conflicted.
+claims:
+  - label: address
+    attribute: address_line1
+    value: 350 West 40th Street
+    domain: roomfinder.example
+    tier: 2
+    author: explorer
+    checks:
+      - {verdict: supports, domain: travelnotes.example, tier: 3, excerpt: a blog repeating the number}
+      - {verdict: contradicts, domain: halcyonpier.example, tier: 1, excerpt: the hotel's own site}
+expect:
+  decision: queued_for_review
+  accepted: [name, geo, lines, neighborhood_id, official_url, walk_minutes]
+  failing: {address_line1: conflict}
+  statuses: {address: conflicted}

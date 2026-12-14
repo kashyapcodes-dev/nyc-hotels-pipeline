@@ -1,0 +1,73 @@
+[project]
+name = "nychotels"
+version = "0.1.0"
+description = "Multi-agent harness that gathers, independently verifies and publishes NYC hotel facts."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "pydantic>=2.9",
+    "sqlalchemy>=2.0.36",
+    "psycopg[binary]>=3.2",
+    "typer>=0.12",
+    "pyyaml>=6.0",
+    # Registrable-domain (eTLD+1) for the official_url comparator and source domains.
+    # Used with its bundled public-suffix snapshot only: no network.
+    "tldextract>=5.1",
+    "anthropic==2.14.0",
+    # The SDK's HTTP library; imported directly for transports (cassette, tests).
+    "httpx2>=2.16.2",
+    "opentelemetry-sdk>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.2",
+    "httpx>=0.28",
+    "shapely>=2.0",
+    "structlog>=26.1.0",
+    "fastapi>=0.165.0",
+    "uvicorn>=0.55.0",
+    "python-multipart>=0.0.34",
+    "jinja2>=3.1.6",
+]
+
+[project.scripts]
+hotels = "nychotels.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "pyright[nodejs]>=1.1.390",
+    "types-pyyaml>=6.0",
+    "respx>=0.22",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nychotels"]
+# the repo-root `evals/` package (mounted by `hotels eval`) is importable in editable installs
+dev-mode-dirs = ["src", "."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501", "RUF012"]  # E501: formatter owns line length. RUF012: pydantic defaults on FrozenModel subclasses (ruff cannot see the base)
+
+[tool.pyright]
+include = ["src", "tests", "evals"]
+pythonVersion = "3.13"
+typeCheckingMode = "standard"
+strict = ["src/nychotels/domain", "src/nychotels/harness"]
+venvPath = "."
+venv = ".venv"
+extraPaths = ["src", "tests", "."]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra -m 'not live'"
+# tests/e2e/scenarios/<spec>_<name>.py are collected too (spec 11).
+python_files = ["test_*.py", "[0-9][0-9]_*.py"]
+markers = ["live: network / API scenario; deselected by default, run with `make e2e-live`"]

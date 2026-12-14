@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block body %}
+<h1>Batch dashboard</h1>
+<p class="muted">Aggregate numbers from the local database, per seed batch. Batches are small (about 26
+hotels), so a trend is reported, not guaranteed; batches not yet run are left out, never shown as zero.</p>
+
+<section>
+<h2>Funnel per batch</h2>
+{{ figs.funnel }}
+<table><tr><th>batch</th><th>loaded</th><th>published</th><th>needs review</th><th>rejected</th><th>other</th></tr>
+{% for r in d.funnel %}<tr><td>{{ r.batch }}</td><td>{{ r.loaded }}</td><td>{{ r.published }}</td><td>{{ r.needs_review }}</td><td>{{ r.rejected }}</td><td>{{ r.other }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">no data yet</td></tr>{% endfor %}</table>
+</section>
+
+<section>
+<h2>Human claims per published hotel</h2>
+{{ figs.claims }}
+<table><tr><th>batch</th><th>published</th><th>human claims</th><th>per published</th></tr>
+{% for k in d.kpis %}<tr><td>{{ k.batch }}</td><td>{{ k.published }}</td><td>{{ k.human_claims }}</td><td>{{ "%.3f"|format(k.claims_per_published) if k.claims_per_published is not none else "–" }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">no data yet</td></tr>{% endfor %}</table>
+</section>
+
+<section>
+<h2>First-pass publish rate</h2>
+{{ figs.first_pass }}
+<table><tr><th>batch</th><th>rate</th></tr>
+{% for k in d.kpis %}<tr><td>{{ k.batch }}</td><td>{{ "%.1f"|format(k.first_pass_rate * 100) ~ "%" if k.first_pass_rate is not none else "–" }}</td></tr>
+{% else %}<tr><td colspan="2" class="muted">no data yet</td></tr>{% endfor %}</table>
+</section>
+
+<section>
+<h2>Verification outcomes per field</h2>
+{{ figs.verification }}
+<table><tr><th>field</th><th>supports</th><th>contradicts</th><th>inconclusive</th><th>total</th></tr>
+{% for v in d.verification %}<tr><td>{{ v.attribute }}</td><td>{{ v.supports }}</td><td>{{ v.contradicts }}</td><td>{{ v.inconclusive }}</td><td>{{ v.total }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">no data yet</td></tr>{% endfor %}</table>
+</section>
+
+<section>
+<h2>Cost per published hotel</h2>
+{{ figs.cost }}
+<table><tr><th>batch</th><th>published</th><th>cost (USD)</th><th>per published (USD)</th></tr>
+{% for c in d.cost %}<tr><td>{{ c.batch }}</td><td>{{ c.published }}</td><td>{{ "%.2f"|format(c.cost_usd) }}</td><td>{{ "%.2f"|format(c.per_published_usd) if c.per_published_usd is not none else "–" }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">no data yet</td></tr>{% endfor %}</table>
+<p class="muted">On the claude-cli backend cost is a notional list price, a usage proxy, not billed dollars.</p>
+</section>
+
+<section>
+<h2>p95 latency per role</h2>
+{{ figs.latency }}
+<table><tr><th>role</th><th>runs</th><th>p95 (s)</th></tr>
+{% for r in d.latency %}<tr><td>{{ r.role }}</td><td>{{ r.runs }}</td><td>{{ "%.2f"|format(r.p95_s) }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">no data yet</td></tr>{% endfor %}</table>
+</section>
+
+<section>
+<h2>Current eval pass rates</h2>
+<table><tr><th>suite</th><th>pass rate</th></tr>
+{% for e in d.evals %}<tr><td>{{ e.suite }}</td><td>{{ "%.1f"|format(e.pass_rate_pct) }}%</td></tr>
+{% else %}<tr><td colspan="2" class="muted">no data yet</td></tr>{% endfor %}</table>
+</section>
+{% endblock %}

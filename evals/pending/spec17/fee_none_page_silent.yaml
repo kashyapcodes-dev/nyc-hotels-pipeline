@@ -1,0 +1,29 @@
+description: "The hotel's page says there is no resort fee; a booking site and a guide say nothing about fees. Silence proves nothing: the claim stays unsupported."
+hotel:
+  name: Larchmont Suites
+  address: 7 East 33rd Street, New York, NY 10016
+claim:
+  attribute: mandatory_fee
+  value: 'none'
+  url: https://www.larchmontsuites.example/fees
+  file: larchmont_official.html
+  quote: 'There is no resort fee at Larchmont Suites.'
+pages:
+  https://www.larchmontsuites.example/fees: larchmont_official.html
+  https://www.roomfinder.example/hotels/larchmont: larchmont_roomfinder.html
+  https://www.cityguidenews.example/stay/larchmont: larchmont_guide.html
+search:
+  Larchmont Suites:
+  - url: https://www.larchmontsuites.example/fees
+    title: Larchmont Suites fees
+    snippet: Hotel fees.
+  - url: https://www.roomfinder.example/hotels/larchmont
+    title: Larchmont Suites | RoomFinder
+    snippet: Rooms and fees.
+  - url: https://www.cityguidenews.example/stay/larchmont
+    title: Larchmont Suites | CityGuide News
+    snippet: A Manhattan hotel.
+expect:
+  supported: false
+  contradicted: false
+  accepted: false

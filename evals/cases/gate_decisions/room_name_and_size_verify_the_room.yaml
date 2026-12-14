@@ -1,0 +1,10 @@
+description: A room type with accepted name and size is verified; its accepted bed configuration is projected too.
+claims:
+  - {label: room_name, attribute: name, entity: room_type, room: deluxe, value: Deluxe King, domain: halcyonpier.example, tier: 1, author: room, extra: true, checks: [{verdict: supports, domain: roomfinder.example, tier: 2, excerpt: x}]}
+  - {label: room_size, attribute: sq_ft, entity: room_type, room: deluxe, value: {min: 300, max: 320}, domain: halcyonpier.example, tier: 1, author: room, extra: true, checks: [{verdict: supports, domain: roomfinder.example, tier: 2, excerpt: x}]}
+  - {label: room_bed, attribute: bed_config, entity: room_type, room: deluxe, value: king, domain: halcyonpier.example, tier: 1, author: room, extra: true, checks: [{verdict: supports, domain: roomfinder.example, tier: 2, excerpt: x}]}
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes, name, sq_ft, bed_config]
+  statuses: {room_name: accepted, room_size: accepted, room_bed: accepted}
+  rooms_verified: [deluxe]

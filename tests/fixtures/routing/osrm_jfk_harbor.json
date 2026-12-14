@@ -1,0 +1,40 @@
+{
+ "code": "Ok",
+ "routes": [
+  {
+   "distance": 28604.9,
+   "duration": 1757.9,
+   "legs": [
+    {
+     "distance": 28604.9,
+     "duration": 1757.9,
+     "steps": [],
+     "summary": "",
+     "weight": 1757.9
+    }
+   ],
+   "weight": 1757.9,
+   "weight_name": "routability"
+  }
+ ],
+ "waypoints": [
+  {
+   "distance": 28.88428148,
+   "hint": "FnIIgP___38eAAAAIgAAAIIAAABcAQAAW-PZQcKcP0A4p-hCqvWcQx4AAAAiAAAAggAAAFwBAACMAwAAzSqa-zIubAJ2K5r7UC1sAgQAzwMAAAAA",
+   "location": [
+    -73.782579,
+    40.644146
+   ],
+   "name": "Terminal 4 Departures"
+  },
+  {
+   "distance": 12.13567877,
+   "hint": "v9QDgP___3-1AAAA5AAAABEAAAAAAAAA55wiQ1KyJULtVHNBAAAAALUAAADkAAAAEQAAAAAAAACMAwAASQCX-1HLbQKQAJf7sMttAgIAvxIAAAAA",
+   "location": [
+    -73.990071,
+    40.749905
+   ],
+   "name": "West 33rd Street"
+  }
+ ]
+}

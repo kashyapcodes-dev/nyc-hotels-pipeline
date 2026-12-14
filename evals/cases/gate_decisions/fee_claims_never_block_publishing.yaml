@@ -1,0 +1,7 @@
+description: A fee claim nobody checked is not accepted and changes nothing about the hotel; it still publishes.
+claims:
+  - {label: fee, attribute: mandatory_fee, value: {kind: per_night, amount_usd: "35.00", name: destination fee}, domain: halcyonpier.example, tier: 1, author: details, extra: true, checks: []}
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes]
+  statuses: {fee: insufficient}

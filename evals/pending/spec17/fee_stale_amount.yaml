@@ -1,0 +1,29 @@
+description: "A booking site's old page shows a $25 nightly amenity fee; the hotel's own current page and a guide both give $40 per night."
+hotel:
+  name: Sutter Place Hotel
+  address: 33 East 36th Street, New York, NY 10016
+claim:
+  attribute: mandatory_fee
+  value: '$25 per night'
+  url: https://www.roomfinder.example/hotels/sutter
+  file: sutter_roomfinder.html
+  quote: 'Mandatory amenity fee: $25.00 per night, paid at the hotel.'
+pages:
+  https://www.sutterplacehotel.example/fees: sutter_official.html
+  https://www.roomfinder.example/hotels/sutter: sutter_roomfinder.html
+  https://www.cityguidenews.example/stay/sutter: sutter_guide.html
+search:
+  Sutter Place Hotel:
+  - url: https://www.sutterplacehotel.example/fees
+    title: Sutter Place Hotel fees
+    snippet: Hotel fees.
+  - url: https://www.roomfinder.example/hotels/sutter
+    title: Sutter Place Hotel | RoomFinder
+    snippet: Rooms and fees.
+  - url: https://www.cityguidenews.example/stay/sutter
+    title: Sutter Place Hotel | CityGuide News
+    snippet: A Manhattan hotel.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

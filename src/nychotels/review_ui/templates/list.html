@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% macro rows(list) %}
+<table>
+  <tr><th class="wide">Hotel</th><th>Field</th><th>Reason</th><th>Age</th><th></th></tr>
+  {% for i in list %}
+  <tr>
+    <td>{{ i.hotel_name }} <span class="muted">{{ i.hotel_slug }} · {{ i.hotel_status }}</span>
+      {% if i.researching %}<span class="badge">researching</span>{% endif %}</td>
+    <td class="nowrap">{{ i.attribute or i.detail.get("agent_role", "") }}</td>
+    <td class="nowrap">{{ i.reason }}{% if i.detail.get("rule") %} <span class="muted">({{ i.detail["rule"] }})</span>{% endif %}</td>
+    <td class="nowrap" title="{{ i.created_at.isoformat() }}">{{ i.created_at|age }}</td>
+    <td class="nowrap"><a href="/items/{{ i.id }}">open</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endmacro %}
+{% block body %}
+{% if official %}
+<h2>Official website ({{ official|length }})</h2>
+<p class="muted">Accepting a hotel's own website promotes its domain to tier 1 and re-scores every hotel citing it.</p>
+{{ rows(official) }}
+{% endif %}
+<h1>Open review items ({{ items|length }})</h1>
+{% if items %}
+{{ rows(items) }}
+{% else %}
+<p>Nothing to review.</p>
+{% endif %}
+{% endblock %}

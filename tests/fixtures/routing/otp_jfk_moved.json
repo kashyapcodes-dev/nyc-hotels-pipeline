@@ -1,0 +1,197 @@
+{
+ "data": {
+  "plan": {
+   "itineraries": [
+    {
+     "duration": 3407,
+     "legs": [
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain JFK: Jamaica Station",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Babylon Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "7 Avenue Express",
+        "shortName": "3"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 3546,
+     "legs": [
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain JFK: Jamaica Station",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Babylon Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 3372,
+     "legs": [
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain JFK: Jamaica Station",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Hempstead Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 3980,
+     "legs": [
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain JFK: Jamaica Station",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "8 Avenue Local",
+        "shortName": "E"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 3745,
+     "legs": [
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain JFK: Jamaica Station",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "8 Avenue Local",
+        "shortName": "E"
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "Queens Blvd Express/6 Av Local",
+        "shortName": "F"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

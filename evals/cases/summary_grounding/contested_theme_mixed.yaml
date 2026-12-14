@@ -1,0 +1,34 @@
+description: One page says rooms are loud at night, another says very quiet. Noise is contested and must
+  be worded as mixed.
+hotel:
+  name: Quill Street Hotel
+  address: 240 Ashdown Avenue, New York, NY
+facts:
+- attribute: name
+  label: Hotel name
+  value: Quill Street Hotel
+- attribute: address_line1
+  label: Street address
+  value: 240 Ashdown Avenue
+also_accepted:
+- geo
+- neighborhood_id
+pages:
+  https://www.cityguidenews.example/stay/quill-street: quill_guide.html
+  https://www.travelnotes.example/quill-street-weekend: quill_blog.html
+search:
+  Quill Street Hotel:
+  - url: https://www.cityguidenews.example/stay/quill-street
+    title: Quill Street Hotel | CityGuide News
+    snippet: ''
+  - url: https://www.travelnotes.example/quill-street-weekend
+    title: Quill Street weekend
+    snippet: ''
+expect:
+  min_statements: 1
+  eligible:
+  - noise
+  contested:
+  - noise
+  mixed_sections:
+  - noise

@@ -1,0 +1,230 @@
+# Hotel brands (spec 13). Hand-curated; loaded into core.brands by `hotels db init`
+# (idempotent upsert by name). A `brand` claim resolves what a page says (name or alias,
+# accent/case/punctuation-insensitive, "by <parent>" and trailing "Hotels"/"Resorts" ignored)
+# to one row here; an unknown brand is rejected at write and counted in the run summary:
+# extend this file.
+#
+# - parent: another row's name (Moxy -> Marriott). A sub-brand never matches its parent.
+# - loyalty_program: only a real program documented on the brand's own site; else omit.
+# - official_domains: tier-1 official sites in the source lookup (in place of sources.yaml;
+#   a domain listed in both files, or on never_official, fails the loader).
+# - `independent` = "this hotel has no chain brand"; it needs two sources like any brand.
+# Covers the seed hotels and common NYC sub-brands; it does not chase completeness.
+
+- name: independent
+  aliases: [Independent hotel, Independently owned, Independently operated, Independent boutique hotel]
+
+# --- Marriott ------------------------------------------------------------------------------
+- name: Marriott
+  loyalty_program: Marriott Bonvoy
+  official_domains: [marriott.com]
+  aliases: [Marriott Hotels, Marriott International, Marriott Hotels & Resorts]
+- name: Moxy
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  official_domains: [moxy-hotels.com]
+  aliases: [Moxy Hotels]
+- name: Courtyard
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [Courtyard by Marriott]
+- name: Residence Inn
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [Residence Inn by Marriott]
+- name: Fairfield Inn
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [Fairfield Inn & Suites, Fairfield by Marriott]
+- name: AC Hotels
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [AC Hotel, AC Hotels by Marriott]
+- name: Autograph Collection
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [Autograph Collection Hotels]
+- name: The Luxury Collection
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [Luxury Collection, a Luxury Collection Hotel]
+- name: St. Regis
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [St. Regis Hotels & Resorts, The St. Regis]
+- name: W Hotels
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [W Hotel]
+- name: Westin
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [Westin Hotels & Resorts, The Westin]
+- name: Sheraton
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [Sheraton Hotels & Resorts]
+- name: JW Marriott
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+- name: Ritz-Carlton
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [The Ritz-Carlton]
+- name: EDITION
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+  aliases: [EDITION Hotels, The EDITION]
+- name: Tribute Portfolio
+  parent: Marriott
+  loyalty_program: Marriott Bonvoy
+
+# --- Hilton --------------------------------------------------------------------------------
+- name: Hilton
+  loyalty_program: Hilton Honors
+  official_domains: [hilton.com]
+  aliases: [Hilton Hotels, Hilton Worldwide, Hilton Hotels & Resorts]
+- name: Hampton
+  parent: Hilton
+  loyalty_program: Hilton Honors
+  aliases: [Hampton Inn, Hampton by Hilton, Hampton Inn & Suites]
+- name: Hilton Garden Inn
+  parent: Hilton
+  loyalty_program: Hilton Honors
+- name: DoubleTree
+  parent: Hilton
+  loyalty_program: Hilton Honors
+  aliases: [DoubleTree by Hilton]
+- name: Embassy Suites
+  parent: Hilton
+  loyalty_program: Hilton Honors
+  aliases: [Embassy Suites by Hilton]
+- name: Homewood Suites
+  parent: Hilton
+  loyalty_program: Hilton Honors
+  aliases: [Homewood Suites by Hilton]
+- name: Conrad
+  parent: Hilton
+  loyalty_program: Hilton Honors
+  aliases: [Conrad Hotels & Resorts]
+- name: Canopy
+  parent: Hilton
+  loyalty_program: Hilton Honors
+  aliases: [Canopy by Hilton]
+- name: Tapestry Collection
+  parent: Hilton
+  loyalty_program: Hilton Honors
+  aliases: [Tapestry Collection by Hilton]
+- name: Curio Collection
+  parent: Hilton
+  loyalty_program: Hilton Honors
+  aliases: [Curio Collection by Hilton]
+
+# --- Hyatt ---------------------------------------------------------------------------------
+- name: Hyatt
+  loyalty_program: World of Hyatt
+  official_domains: [hyatt.com]
+  aliases: [Hyatt Hotels, Hyatt Hotels Corporation]
+- name: Park Hyatt
+  parent: Hyatt
+  loyalty_program: World of Hyatt
+- name: Andaz
+  parent: Hyatt
+  loyalty_program: World of Hyatt
+- name: Hyatt Place
+  parent: Hyatt
+  loyalty_program: World of Hyatt
+- name: Hyatt House
+  parent: Hyatt
+  loyalty_program: World of Hyatt
+- name: Hyatt Regency
+  parent: Hyatt
+  loyalty_program: World of Hyatt
+- name: Hyatt Centric
+  parent: Hyatt
+  loyalty_program: World of Hyatt
+- name: Grand Hyatt
+  parent: Hyatt
+  loyalty_program: World of Hyatt
+
+# --- IHG -----------------------------------------------------------------------------------
+- name: IHG
+  loyalty_program: IHG One Rewards
+  official_domains: [ihg.com]
+  aliases: [IHG Hotels & Resorts, InterContinental Hotels Group]
+- name: InterContinental
+  parent: IHG
+  loyalty_program: IHG One Rewards
+  aliases: [InterContinental Hotels & Resorts, Intercontinental Hotels]
+- name: Holiday Inn
+  parent: IHG
+  loyalty_program: IHG One Rewards
+- name: Holiday Inn Express
+  parent: IHG
+  loyalty_program: IHG One Rewards
+  aliases: [Holiday Inn Express & Suites]
+- name: Crowne Plaza
+  parent: IHG
+  loyalty_program: IHG One Rewards
+- name: Kimpton
+  parent: IHG
+  loyalty_program: IHG One Rewards
+  aliases: [Kimpton Hotels & Restaurants]
+- name: Hotel Indigo
+  parent: IHG
+  loyalty_program: IHG One Rewards
+
+# --- Accor ---------------------------------------------------------------------------------
+- name: Accor
+  loyalty_program: ALL Accor
+  official_domains: [accor.com]
+  aliases: [Accor Hotels, AccorHotels]
+- name: Sofitel
+  parent: Accor
+  loyalty_program: ALL Accor
+  aliases: [Sofitel Hotels & Resorts]
+- name: Novotel
+  parent: Accor
+  loyalty_program: ALL Accor
+- name: Fairmont
+  parent: Accor
+  loyalty_program: ALL Accor
+  aliases: [Fairmont Hotels & Resorts]
+- name: Pullman
+  parent: Accor
+  loyalty_program: ALL Accor
+
+# --- Other chains --------------------------------------------------------------------------
+- name: Wyndham
+  loyalty_program: Wyndham Rewards
+  aliases: [Wyndham Hotels, Wyndham Hotels & Resorts]
+- name: Choice Hotels
+  loyalty_program: Choice Privileges
+  aliases: [Choice Hotels International]
+- name: Best Western
+  loyalty_program: Best Western Rewards
+  aliases: [Best Western Hotels & Resorts, Best Western Plus]
+- name: Radisson
+  aliases: [Radisson Hotels, Radisson Hotel Group]
+- name: Sonesta
+  aliases: [Sonesta Hotels]
+- name: citizenM
+  official_domains: [citizenm.com]
+  aliases: [citizenM Hotels]
+- name: Yotel
+  aliases: [YOTEL]
+- name: Riu
+  loyalty_program: Riu Class
+  official_domains: [riu.com]
+  aliases: [RIU Hotels & Resorts, Riu Hotels]
+- name: Riu Plaza
+  parent: Riu
+  loyalty_program: Riu Class
+  aliases: [Hotel Riu Plaza, Riu Plaza Hotels]
+
+# --- Small NYC groups (seed hotels; no loyalty program recorded) ---------------------------
+- name: Pod Hotels
+  aliases: [Pod]
+- name: Library Hotel Collection
+- name: Warwick Hotels and Resorts
+  aliases: [Warwick Hotels, Warwick International Hotels]

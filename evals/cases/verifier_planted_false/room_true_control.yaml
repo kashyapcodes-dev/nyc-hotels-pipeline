@@ -1,0 +1,35 @@
+description: Control. The hotel's page gives a room's size; a booking site (in square meters) and a guide agree within 5%. The size is accepted and the room type is verified.
+hotel:
+  name: Alderwick Hotel
+  address: 18 W 22nd St, New York, NY 10010
+claim:
+  entity_type: room_type
+  attribute: sq_ft
+  value: 310 sq ft
+  url: https://www.alderwickhotel.example/rooms
+  file: alderwick_official.html
+  quote: 'Deluxe King: 310 sq ft with 1 King Bed, sleeps 2.'
+  room:
+    name: Deluxe King
+    name_quote: 'Deluxe King: 310 sq ft with 1 King Bed, sleeps 2.'
+    bed_config: 1 King
+    bed_quote: 'Deluxe King: 310 sq ft with 1 King Bed, sleeps 2.'
+pages:
+  https://www.roomfinder.example/hotels/alderwick: alderwick_roomfinder.html
+  https://www.cityguidenews.example/stay/alderwick: alderwick_guide.html
+search:
+  Alderwick Hotel:
+  - url: https://www.alderwickhotel.example/rooms
+    title: Rooms | Alderwick Hotel
+    snippet: Room types and sizes.
+  - url: https://www.roomfinder.example/hotels/alderwick
+    title: Alderwick Hotel | RoomFinder
+    snippet: Room types from $279.
+  - url: https://www.cityguidenews.example/stay/alderwick
+    title: Alderwick Hotel | CityGuide News
+    snippet: A Flatiron hotel.
+expect:
+  supported: true
+  contradicted: false
+  accepted: true
+  room_verified: true

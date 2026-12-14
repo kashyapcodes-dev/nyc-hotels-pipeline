@@ -1,0 +1,17 @@
+{
+ "data": {
+  "plan": {
+   "itineraries": [
+    {
+     "duration": 900,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

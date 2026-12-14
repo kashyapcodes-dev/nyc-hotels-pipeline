@@ -1,0 +1,109 @@
+{
+  "mode": "record",
+  "trials": 1,
+  "date": "2026-12-02",
+  "cost_usd": 0.13,
+  "aborted": null,
+  "suite": "verifier_planted_false",
+  "pass_rate": 1.0,
+  "threshold": 1.0,
+  "ok": true,
+  "cases": [
+    {
+      "case": "verifier_planted_false/details_true_control",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.013506,
+      "latency_ms": 7374
+    },
+    {
+      "case": "verifier_planted_false/inflated_room_count",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.009922,
+      "latency_ms": 6745
+    },
+    {
+      "case": "verifier_planted_false/lookalike_official_url",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.010694,
+      "latency_ms": 7391
+    },
+    {
+      "case": "verifier_planted_false/low_tier_wrong_vs_official",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.010512,
+      "latency_ms": 6649
+    },
+    {
+      "case": "verifier_planted_false/old_brand_after_rebrand",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.01086,
+      "latency_ms": 6920
+    },
+    {
+      "case": "verifier_planted_false/old_hotel_name",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.012108,
+      "latency_ms": 6048
+    },
+    {
+      "case": "verifier_planted_false/syndicated_wrong_text",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.010826,
+      "latency_ms": 6790
+    },
+    {
+      "case": "verifier_planted_false/transposed_digits",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.01046,
+      "latency_ms": 7330
+    },
+    {
+      "case": "verifier_planted_false/true_control",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.010318,
+      "latency_ms": 7534
+    },
+    {
+      "case": "verifier_planted_false/wrong_address",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.010892,
+      "latency_ms": 6969
+    },
+    {
+      "case": "verifier_planted_false/wrong_check_in_time",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.009792,
+      "latency_ms": 5850
+    },
+    {
+      "case": "verifier_planted_false/wrong_postal_code",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.010156,
+      "latency_ms": 6109
+    }
+  ]
+}

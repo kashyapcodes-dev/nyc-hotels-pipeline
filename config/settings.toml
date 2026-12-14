@@ -1,0 +1,207 @@
+# Pipeline settings. Loaded by src/nychotels/settings.py into frozen pydantic models.
+# Override any key with an env var: NYCHOTELS__<SECTION>__<KEY>, e.g. NYCHOTELS__BUDGETS__RUN_USD=5.
+# Secrets and URLs come from env only (see .env.example), never from this file.
+
+# Model per role. Owner default: claude-sonnet-5-5 everywhere; spec 08 compares cheaper models.
+# effort: low | medium | high | xhigh | max (sonnet 5.5 defaults to medium, so set it explicitly).
+[models.explorer_scout]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+
+[models.explorer_extract]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+
+[models.verifier_scout]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+
+[models.verifier_extract]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+
+[models.summarizer_scout]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+
+[models.summarizer_extract]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+
+[models.summarizer]
+model = "claude-sonnet-5-5"
+effort = "high"
+max_tokens = 16000
+
+[models.judge]
+model = "claude-sonnet-5-5"
+effort = "high"
+max_tokens = 16000
+
+# Reads a reviewer's own note for facts they state (architecture §7a). No tools, no web text.
+[models.note_reader]
+model = "claude-sonnet-5-5"
+effort = "low"
+max_tokens = 4000
+
+# Optional hotel facts (spec 13): brand, room count, check-in/out, pets.
+[models.details_scout]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+
+[models.details_extract]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+
+# Room types and renovation year (spec 14).
+[models.room_scout]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+
+[models.room_extract]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+
+# Chat advisor (spec 19): an optional feature role. The haiku profile binds claude-haiku-5-5 for
+# spec 20's comparison.
+[models.chat]
+model = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 4000
+
+# Retro agent (spec 22): findings from batch signals. No tools, no web text.
+[models.retro]
+model = "claude-sonnet-5-5"
+effort = "high"
+max_tokens = 16000
+
+# Architecture §6. Starting values; tune from the first real run. Bump scoring_version on change.
+[scoring]
+scoring_version = "2026-12-02.1"  # spec 15: authority-of-record rule (spec 13: TTL clock from newest support)
+tier_confidence = { "1" = 0.92, "2" = 0.85, "3" = 0.75 }
+extra_domain_bonus = 0.03
+confidence_cap = 0.97
+conflicted = 0.20
+insufficient_tier1 = 0.50
+insufficient_other = 0.35
+system_cross_check = 0.92
+human = 1.0
+stale_multiplier = 0.5
+# Identical excerpts shorter than this are too common to prove syndication.
+syndication_min_words = 12
+# Spec 15 authority-of-record rule: an issuing agency's own domain may vouch for its own record
+# (grade, inspection date, cuisine) once the place is confirmed by two publishers.
+authority_domains = ["cityofnewyork.us"]
+
+# Architecture §10.
+[fetch]
+user_agent_product = "NYCHotelsBot"
+per_domain_interval_s = 5.0
+per_run_cap = 600
+max_bytes = 2_000_000
+timeout_s = 20.0
+cache_ttl_days = 7
+host_block_limit = 2   # consecutive 401/403/429 from one domain, then skipped for the run
+
+[budgets]
+run_usd = 10.0
+
+# Spec 23: hard caps over the seed batches (b1..b4), summed from ops.v_batch_spend. Raised only by
+# an explicit commit. On the claude-cli backend the cost is a notional list price, a usage proxy.
+[batches]
+batch_usd = 60.0
+total_usd = 220.0
+
+# Spec 15: downloaded open-data extracts (hotels sources refresh-places). `refresh-places` skips a
+# request whose snapshot is younger than snapshot_max_age_days; the places pass refuses to start
+# on a required snapshot older than snapshot_stale_days.
+[places]
+snapshot_max_age_days = 80
+snapshot_stale_days = 120
+
+# Spec 18: editorial review aspects (counts per theme from private observations). max_pages =
+# covered pages per hotel; ttl_days = when `hotels run` repeats the pass (`hotels refresh` starts
+# [refresh] window_days earlier); window_days = observations older than this are not counted.
+[reviews]
+max_pages = 8
+ttl_days = 180
+window_days = 730
+
+# Spec 13: `hotels refresh` re-checks accepted claims expiring within this many days.
+[refresh]
+window_days = 14
+
+# Spec 02. harness/retry.py wraps every API call; the SDK's own retries are off.
+[harness]
+untrusted_max_chars = 40_000   # untrusted.wrap() truncates tool output past this
+child_tracing = false          # claude-cli: trace each child to the env's Langfuse (full prompts, page text included). Opt in: NYCHOTELS__HARNESS__CHILD_TRACING=true
+
+[harness.retry]
+attempts = 4
+base_delay_s = 1.0
+max_delay_s = 30.0
+attempt_timeout_s = 300.0
+
+# USD per million tokens; web_search_per_1k is USD per 1000 server searches. Prices checked 2026-11-28 (Claude API skill model table, cached 2026-11-03).
+# cache_write = 5-minute TTL write (1.25x input).
+[pricing."claude-opus-5-5"]
+input = 4.00
+output = 20.00
+cache_read = 0.20
+cache_write = 5.00
+web_search_per_1k = 10.00
+
+[pricing."claude-sonnet-5-5"]
+input = 2.00
+output = 10.00
+cache_read = 0.10
+cache_write = 2.50
+web_search_per_1k = 10.00
+
+# Refusal-fallback target of claude-sonnet-5-5 (server-side fallbacks, harness/llm.py).
+[pricing."claude-sonnet-5"]
+input = 2.00
+output = 10.00
+cache_read = 0.20
+cache_write = 2.50
+web_search_per_1k = 10.00
+
+# Used by the `haiku` profile. Rate card for prompts up to 100K tokens (longer prompts cost
+# 5x; our prompts are capped well below by [harness] untrusted_max_chars). Checked 2026-11-29.
+[pricing."claude-haiku-5-5"]
+input = 0.10
+output = 0.50
+cache_read = 0.01
+cache_write = 0.125
+web_search_per_1k = 10.00
+
+# Spec 16: local routing engines (never deployed). Base URLs must be loopback.
+[routing]
+otp_base_url = "http://127.0.0.1:8080"
+osrm_base_url = "http://127.0.0.1:5000"
+timeout_s = 30.0
+
+# Spec 22: the retro agent. min_count = a signal needs at least this many events (the KPI signal is
+# always emitted); cost_outlier_x = a run costing more than this times its role's median is an
+# outlier; budget_usd = cap per retro run.
+[retro]
+min_count = 3
+cost_outlier_x = 3
+budget_usd = 1.0
+
+# Spec 24: extra hosts for `hotels env check`. Exact hostnames or IPs (e.g. the Tailscale address
+# of the self-hosted dev Langfuse goes in dev_hosts, in your local override, not here).
+# Env override: NYCHOTELS__ENV__DEV_HOSTS='["100.64.1.2"]'
+[env]
+dev_hosts = []
+prod_hosts = []

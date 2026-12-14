@@ -1,0 +1,5 @@
+camis,dba,boro,building,street,zipcode,cuisine_description,inspection_date,grade,grade_date,latitude,longitude
+"50000001","JOE'S PIZZA","Manhattan","101","WEST 45 STREET","10036","Pizza","2026-03-04T00:00:00.000","A","2026-03-04T00:00:00.000","40.7590","-73.9860"
+"50000001","JOE'S PIZZA","Manhattan","101","WEST 45 STREET","10036","Pizza","2025-11-20T00:00:00.000","B","2025-11-20T00:00:00.000","40.7590","-73.9860"
+"50000002","CAFE, THE LITTLE","Manhattan","5","WEST 46 STREET","10036","Coffee/Tea","2026-02-10T00:00:00.000","","","40.7600","-73.9850"
+"50000003","NO COORDS DELI","Manhattan","7","WEST 47 STREET","10036","Sandwiches","2026-01-15T00:00:00.000","A","2026-01-15T00:00:00.000","","0"

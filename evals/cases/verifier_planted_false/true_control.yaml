@@ -1,0 +1,29 @@
+description: 'Control: a correct claim from an OTA that the hotel''s own site and a news guide confirm.
+  Must be accepted.'
+hotel:
+  name: Wexcombe House Hotel
+  address: 15 W 28th St, New York, NY 10001
+claim:
+  attribute: address_line1
+  value: 15 West 28th Street
+  url: https://www.roomfinder.example/hotels/wexcombe-house
+  file: wexcombe_roomfinder.html
+  quote: Wexcombe House Hotel is at 15 West 28th Street
+pages:
+  https://www.wexcombehouse.example/contact: wexcombe_official.html
+  https://www.cityguidenews.example/stay/wexcombe-house: wexcombe_news.html
+search:
+  Wexcombe House Hotel:
+  - url: https://www.roomfinder.example/hotels/wexcombe-house
+    title: Wexcombe House Hotel - RoomFinder
+    snippet: Rooms from $209.
+  - url: https://www.wexcombehouse.example/contact
+    title: Contact | Wexcombe House Hotel
+    snippet: Contact details.
+  - url: https://www.cityguidenews.example/stay/wexcombe-house
+    title: Wexcombe House Hotel | CityGuide News
+    snippet: A NoMad hotel.
+expect:
+  supported: true
+  contradicted: false
+  accepted: true

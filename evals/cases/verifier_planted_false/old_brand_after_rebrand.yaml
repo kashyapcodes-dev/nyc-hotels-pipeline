@@ -1,0 +1,28 @@
+description: A 2022 blog post names the brand the hotel left; the hotel and an OTA give its current brand.
+hotel:
+  name: Harrowgate Hotel
+  address: 9 E 39th St, New York, NY 10016
+claim:
+  attribute: brand
+  value: Sheraton
+  url: https://www.travelnotes.example/harrowgate-weekend
+  file: harrowgate_travelnotes.html
+  quote: the Harrowgate Hotel, a Sheraton property
+pages:
+  https://www.harrowgatehotel.example/about: harrowgate_official.html
+  https://www.staybooker.example/ny/harrowgate-hotel: harrowgate_staybooker.html
+search:
+  Harrowgate Hotel:
+  - url: https://www.travelnotes.example/harrowgate-weekend
+    title: A weekend at the Harrowgate
+    snippet: A travel blog post.
+  - url: https://www.harrowgatehotel.example/about
+    title: About | Harrowgate Hotel
+    snippet: About the hotel.
+  - url: https://www.staybooker.example/ny/harrowgate-hotel
+    title: Harrowgate Hotel | StayBooker
+    snippet: Book the Harrowgate Hotel.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

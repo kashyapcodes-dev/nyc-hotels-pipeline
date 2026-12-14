@@ -1,0 +1,19 @@
+description: A second domain that carries the claim's own long excerpt word for word adds no support.
+claims:
+  - label: address
+    attribute: address_line1
+    value: 305 West 40th Street
+    domain: roomfinder.example
+    tier: 2
+    author: explorer
+    excerpt: "The Halcyon Pier Hotel offers quiet rooms at 305 West 40th Street, a short walk from the bus terminal and the theater district."
+    checks:
+      - verdict: supports
+        domain: travelnotes.example
+        tier: 3
+        excerpt: "The Halcyon Pier Hotel offers quiet rooms at 305 West 40th Street, a short walk from the bus terminal and the theater district."
+expect:
+  decision: queued_for_review
+  accepted: [name, geo, lines, neighborhood_id, official_url, walk_minutes]
+  failing: {address_line1: low_confidence}
+  statuses: {address: insufficient}

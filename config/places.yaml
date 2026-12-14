@@ -1,0 +1,42 @@
+# Local places (spec 15): what counts as a place near a hotel, and how many are shown.
+# Loaded and validated by settings.load_places. Walk time: ceil(haversine * 1.3 / 80 m per minute),
+# "estimated" (architecture section 10).
+window_minutes: 10        # estimated walk
+match_radius_m: 75        # same name and this close = the same place in two datasets
+operating_months: 12      # DOHMH: a recorded inspection within this window means still operating
+
+categories:
+  restaurant:
+    max: 5
+    source: dohmh
+    osm: [restaurant, fast_food]
+    require_grade: A
+    one_per_cuisine: true
+  cafe:
+    max: 3
+    source: dohmh
+    osm: [cafe]
+  bar:
+    max: 2
+    source: dohmh
+    osm: [bar, pub]
+  attraction:
+    max: 3
+    source: osm
+    tags: { tourism: [attraction, museum, gallery] }
+    require_wikidata: true
+    second_source: wikidata
+    wikidata_radius_m: 150
+  grocery:
+    max: 1
+    source: osm
+    tags: { shop: [supermarket, grocery] }
+    second_source: nys_retail_food
+    match_radius_m: 75
+
+# DOHMH cuisine descriptions that mean a cafe (checked against the data, 2026-12-02)
+cafe_cuisines: ["Coffee/Tea", "Bakery Products/Desserts", "Donuts"]
+
+# OSM lifecycle keys: a feature carrying one of these as a key, or as a key prefix
+# ("disused:amenity", "was:shop"), is not operating
+closed_keys: [disused, abandoned, was, razed, demolished, construction, proposed]

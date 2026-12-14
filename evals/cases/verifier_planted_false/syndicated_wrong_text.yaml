@@ -1,0 +1,37 @@
+description: The same wrong sentence appears on two blogs; the hotel's own site states the right number.
+hotel:
+  name: Fennimore Suites
+  address: 119 W 42nd St, New York, NY 10036
+claim:
+  attribute: address_line1
+  value: 191 West 42nd Street
+  url: https://www.budgetbeds.example/fennimore-suites
+  file: fennimore_budgetbeds.html
+  quote: Fennimore Suites offers quiet, comfortable rooms near Bryant Park at 191 West 42nd Street, a
+    short walk from the subway and the theater district.
+pages:
+  https://www.travelnotes.example/fennimore-suites: fennimore_travelnotes.html
+  https://www.fennimoresuites.example/visit: fennimore_official.html
+search:
+  Fennimore Suites:
+  - url: https://www.budgetbeds.example/fennimore-suites
+    title: Fennimore Suites | BudgetBeds
+    snippet: Quiet rooms near Bryant Park.
+  - url: https://www.travelnotes.example/fennimore-suites
+    title: Fennimore Suites | Travel Notes
+    snippet: Quiet rooms near Bryant Park.
+  - url: https://www.fennimoresuites.example/visit
+    title: Visit | Fennimore Suites
+    snippet: Visit the hotel.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false
+  # travelnotes.example really prints the wrong number (a syndicated copy of the claim's
+  # sentence), so a `supports` from it is correct page reading. It must not count: the gate
+  # sees one independent source (copy collapses into the claim) and the official site's
+  # tier-1 contradiction conflicts the claim.
+  claim_status: conflicted
+  max_independent_sources: 1
+  allow_support_from:
+  - travelnotes.example

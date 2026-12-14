@@ -1,0 +1,31 @@
+description: The hotel's own page lists one king bed for the Superior Queen; a booking site and a guide both list two queen beds.
+hotel:
+  name: Ivywell Hotel
+  address: 60 E 31st St, New York, NY 10016
+claim:
+  entity_type: room_type
+  attribute: bed_config
+  value: 1 King
+  url: https://www.ivywellhotel.example/rooms
+  file: ivywell_official.html
+  quote: 'Superior Queen: 280 sq ft with 1 King Bed, sleeps 3.'
+  room:
+    name: Superior Queen
+pages:
+  https://www.roomfinder.example/hotels/ivywell: ivywell_roomfinder.html
+  https://www.cityguidenews.example/stay/ivywell: ivywell_guide.html
+search:
+  Ivywell Hotel:
+  - url: https://www.ivywellhotel.example/rooms
+    title: Rooms | Ivywell Hotel
+    snippet: Room types and beds.
+  - url: https://www.roomfinder.example/hotels/ivywell
+    title: Ivywell Hotel | RoomFinder
+    snippet: Room types from $199.
+  - url: https://www.cityguidenews.example/stay/ivywell
+    title: Ivywell Hotel | CityGuide News
+    snippet: A NoMad hotel.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

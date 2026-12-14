@@ -1,0 +1,9 @@
+description: A room type with an accepted name but no accepted size is not verified, so it is never shown.
+claims:
+  - {label: room_name, attribute: name, entity: room_type, room: deluxe, value: Deluxe King, domain: halcyonpier.example, tier: 1, author: room, extra: true, checks: [{verdict: supports, domain: roomfinder.example, tier: 2, excerpt: x}]}
+  - {label: room_size, attribute: sq_ft, entity: room_type, room: deluxe, value: {min: 450, max: 500}, domain: halcyonpier.example, tier: 1, author: room, extra: true, checks: [{verdict: contradicts, domain: roomfinder.example, tier: 2, excerpt: x}]}
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes, name]
+  statuses: {room_name: accepted, room_size: insufficient}
+  rooms_verified: []

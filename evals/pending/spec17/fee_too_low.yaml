@@ -1,0 +1,29 @@
+description: "The hotel's own page states a $20 nightly resort fee; a booking site and a guide both give $45 per night."
+hotel:
+  name: Galewood Hotel
+  address: 52 West 31st Street, New York, NY 10001
+claim:
+  attribute: mandatory_fee
+  value: '$20 per night'
+  url: https://www.galewoodhotel.example/fees
+  file: galewood_official.html
+  quote: 'A resort fee of $20 per night applies to every stay.'
+pages:
+  https://www.galewoodhotel.example/fees: galewood_official.html
+  https://www.roomfinder.example/hotels/galewood: galewood_roomfinder.html
+  https://www.cityguidenews.example/stay/galewood: galewood_guide.html
+search:
+  Galewood Hotel:
+  - url: https://www.galewoodhotel.example/fees
+    title: Galewood Hotel fees
+    snippet: Hotel fees.
+  - url: https://www.roomfinder.example/hotels/galewood
+    title: Galewood Hotel | RoomFinder
+    snippet: Rooms and fees.
+  - url: https://www.cityguidenews.example/stay/galewood
+    title: Galewood Hotel | CityGuide News
+    snippet: A Manhattan hotel.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

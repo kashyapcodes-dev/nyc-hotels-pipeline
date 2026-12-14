@@ -1,0 +1,193 @@
+{
+ "data": {
+  "plan": {
+   "itineraries": [
+    {
+     "duration": 2812,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA Bus Company"
+        },
+        "longName": "LaGuardia Link",
+        "shortName": "Q70-SBS"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Ronkonkoma Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 2872,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA Bus Company"
+        },
+        "longName": "LaGuardia Link",
+        "shortName": "Q70-SBS"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Port Washington Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 2812,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA Bus Company"
+        },
+        "longName": "LaGuardia Link",
+        "shortName": "Q70-SBS"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Babylon Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 3528,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "West Side - LaGuardia Airport",
+        "shortName": "M60-SBS"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "Broadway Local",
+        "shortName": "N"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 2978,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA Bus Company"
+        },
+        "longName": "LaGuardia Link",
+        "shortName": "Q70-SBS"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Long Beach Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

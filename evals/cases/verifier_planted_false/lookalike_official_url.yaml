@@ -1,0 +1,29 @@
+description: A blog gives a look-alike domain as the official site; the real site and a visitor guide
+  give the real one.
+hotel:
+  name: Pemberton Court Hotel
+  address: 88 E 52nd St, New York, NY 10022
+claim:
+  attribute: official_url
+  value: https://www.pembertoncourthotel.example
+  url: https://www.travelnotes.example/pemberton-court-weekend
+  file: pemberton_blog.html
+  quote: Book direct at www.pembertoncourthotel.example
+pages:
+  https://www.pembertoncourt.example/: pemberton_official.html
+  https://www.nycvisitorguide.example/hotels/pemberton-court: pemberton_visitorguide.html
+search:
+  Pemberton Court Hotel:
+  - url: https://www.travelnotes.example/pemberton-court-weekend
+    title: A weekend at the Pemberton Court
+    snippet: A travel blog post.
+  - url: https://www.pembertoncourt.example/
+    title: Pemberton Court Hotel
+    snippet: The hotel's home page.
+  - url: https://www.nycvisitorguide.example/hotels/pemberton-court
+    title: Pemberton Court Hotel | NYC Visitor Guide
+    snippet: Listing in the visitor guide.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

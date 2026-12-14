@@ -1,0 +1,221 @@
+{
+ "data": {
+  "plan": {
+   "itineraries": [
+    {
+     "duration": 3421,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA Bus Company"
+        },
+        "longName": "LaGuardia Airport - Rego Park",
+        "shortName": "Q72"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "Flushing Local",
+        "shortName": "7"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "Queens Blvd Express/6 Av Local",
+        "shortName": "F"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 3560,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "West Side - LaGuardia Airport",
+        "shortName": "M60-SBS"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "Broadway Local",
+        "shortName": "N"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 3435,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA Bus Company"
+        },
+        "longName": "LaGuardia Link",
+        "shortName": "Q70-SBS"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Ronkonkoma Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "7 Avenue Express",
+        "shortName": "2"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 3574,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA Bus Company"
+        },
+        "longName": "LaGuardia Link",
+        "shortName": "Q70-SBS"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Ronkonkoma Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 3731,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA Bus Company"
+        },
+        "longName": "LaGuardia Airport - Rego Park",
+        "shortName": "Q72"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA New York City Transit"
+        },
+        "longName": "Flushing Local",
+        "shortName": "7"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

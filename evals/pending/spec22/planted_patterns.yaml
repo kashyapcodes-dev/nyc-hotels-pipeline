@@ -1,0 +1,11 @@
+description: Fixture batch fx1 plants a source domain overridden five times and a field the agent
+  always had right (a human only approved it). The retro run must turn both into findings that
+  cite the planted signals, and keep no finding that cites an uncomputed signal.
+batch: fx1
+expect:
+  rejected: {}
+  want:
+  - signal: domain_override:fx1:wrong.example
+    categories: [source_tier, prompt, comparator, other]
+  - signal: field_class:fx1:postal_code:agent_had_it
+    categories: [threshold, comparator, prompt, other]

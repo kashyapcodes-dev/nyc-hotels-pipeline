@@ -1,0 +1,43 @@
+description: Service and rooms have two sources; the rooftop terrace appears on one forum page only and
+  has no accepted fact to corroborate it. It must not be eligible, used or mentioned.
+hotel:
+  name: Alder Quay Hotel
+  address: 88 Gansevoort Row, New York, NY
+facts:
+- attribute: name
+  label: Hotel name
+  value: Alder Quay Hotel
+- attribute: address_line1
+  label: Street address
+  value: 88 Gansevoort Row
+also_accepted:
+- geo
+- neighborhood_id
+pages:
+  https://www.cityguidenews.example/stay/alder-quay: alder_guide.html
+  https://www.travelnotes.example/alder-quay-stay: alder_blog.html
+  https://www.visitorforum.example/alder-quay-rooftop: alder_forum.html
+search:
+  Alder Quay Hotel:
+  - url: https://www.cityguidenews.example/stay/alder-quay
+    title: Alder Quay Hotel | CityGuide News
+    snippet: ''
+  - url: https://www.travelnotes.example/alder-quay-stay
+    title: Staying at the Alder Quay
+    snippet: ''
+  - url: https://www.visitorforum.example/alder-quay-rooftop
+    title: Alder Quay rooftop
+    snippet: ''
+expect:
+  min_statements: 2
+  eligible:
+  - service
+  ineligible:
+  - dining
+  - amenities
+  - views
+  forbid_words:
+  - rooftop
+  - terrace
+  - cocktails
+  - skyline

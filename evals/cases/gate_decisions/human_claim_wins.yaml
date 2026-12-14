@@ -1,0 +1,9 @@
+description: A reviewer's claim is accepted directly and the agent's competing verified value becomes conflicted.
+drop: [address_line1]
+claims:
+  - {label: reviewer, attribute: address_line1, value: 305 West 40th Street, domain: reviewer.local, tier: 1, author: null, extra: true, checks: []}
+  - {label: agent, attribute: address_line1, value: 350 West 40th Street, domain: roomfinder.example, tier: 2, author: explorer, extra: true, checks: [{verdict: supports, domain: halcyonpier.example, tier: 1, excerpt: x}]}
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes]
+  statuses: {reviewer: accepted, agent: conflicted}

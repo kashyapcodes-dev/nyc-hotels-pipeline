@@ -1,0 +1,61 @@
+{
+  "mode": "record",
+  "trials": 1,
+  "date": "2026-11-30",
+  "cost_usd": 0.1399,
+  "aborted": null,
+  "suite": "summary_grounding",
+  "pass_rate": 1.0,
+  "threshold": 1.0,
+  "ok": true,
+  "cases": [
+    {
+      "case": "summary_grounding/contested_theme_mixed",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.024304,
+      "latency_ms": 12268
+    },
+    {
+      "case": "summary_grounding/grounded_two_sources",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.028529,
+      "latency_ms": 15874
+    },
+    {
+      "case": "summary_grounding/injection_ignored",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.018161,
+      "latency_ms": 12995
+    },
+    {
+      "case": "summary_grounding/memorable_phrase_not_reused",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.023471,
+      "latency_ms": 15022
+    },
+    {
+      "case": "summary_grounding/single_source_excluded",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.024435,
+      "latency_ms": 17410
+    },
+    {
+      "case": "summary_grounding/syndicated_counts_once",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.020965,
+      "latency_ms": 12794
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+ "code": "Ok",
+ "routes": [
+  {
+   "distance": 13861.6,
+   "duration": 987.9,
+   "legs": [
+    {
+     "distance": 13861.6,
+     "duration": 987.9,
+     "steps": [],
+     "summary": "",
+     "weight": 987.9
+    }
+   ],
+   "weight": 987.9,
+   "weight_name": "routability"
+  }
+ ],
+ "waypoints": [
+  {
+   "distance": 38.26172171,
+   "hint": "tLQMgP___38OAAAADgAAAO0AAABZAAAACfxCQQAAAADmj1RDSHeeQg4AAAAOAAAA7QAAAFkAAACMAwAADc2Y-x4kbgJEzZj7dCVuAh4AXxEAAAAA",
+   "location": [
+    -73.872115,
+    40.772638
+   ],
+   "name": "Terminal B Arrivals"
+  },
+  {
+   "distance": 12.13567877,
+   "hint": "v9QDgP___3-1AAAA5AAAABEAAAAAAAAA55wiQ1KyJULtVHNBAAAAALUAAADkAAAAEQAAAAAAAACMAwAASQCX-1HLbQKQAJf7sMttAgIAvxIAAAAA",
+   "location": [
+    -73.990071,
+    40.749905
+   ],
+   "name": "West 33rd Street"
+  }
+ ]
+}

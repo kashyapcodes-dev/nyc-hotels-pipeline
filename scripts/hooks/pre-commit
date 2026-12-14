@@ -1,0 +1,23 @@
+#!/bin/sh
+# Local gate (CI deferred): lint, types, tests, then the replay evals. Install: `make hooks`.
+# The tests and evals need the project Postgres. If it is down this fails; it never skips.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+if ! uv run python -c "
+import sys
+from sqlalchemy import create_engine, text
+from nychotels.settings import DbRole, load_settings
+try:
+    with create_engine(load_settings().runtime.db_url(DbRole.OWNER)).connect() as c:
+        c.execute(text('select 1'))
+except Exception:
+    sys.exit(1)
+" >/dev/null 2>&1; then
+    echo "pre-commit: Postgres is not reachable. Run \`make db-up\` and commit again." >&2
+    exit 1
+fi
+
+make check
+# Replay never calls the API: run it without credentials to prove it.
+env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN NYCHOTELS_ENV_FILE= uv run hotels eval run

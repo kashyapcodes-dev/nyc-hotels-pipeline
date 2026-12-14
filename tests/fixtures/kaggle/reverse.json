@@ -1,0 +1,111 @@
+{
+  "40.756000,-73.986000": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -73.98598,
+            40.75605
+          ]
+        },
+        "properties": {
+          "layer": "address",
+          "label": "100 FICTION AVENUE, New York, NY, USA",
+          "postalcode": "10036",
+          "distance": 0.006
+        }
+      }
+    ]
+  },
+  "40.707500,-74.011000": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -74.01095,
+            40.70745
+          ]
+        },
+        "properties": {
+          "layer": "address",
+          "label": "2 INVENTED PLAZA, New York, NY, USA",
+          "postalcode": "10005",
+          "distance": 0.008
+        }
+      }
+    ]
+  },
+  "40.734000,-74.003000": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -74.00305,
+            40.73402
+          ]
+        },
+        "properties": {
+          "layer": "address",
+          "label": "33 MADEUP LANE, New York, NY, USA",
+          "postalcode": "10014",
+          "distance": 0.005
+        }
+      }
+    ]
+  },
+  "40.781200,-73.966500": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -73.96655,
+            40.78115
+          ]
+        },
+        "properties": {
+          "layer": "address",
+          "label": "1 PRETEND PATH, New York, NY, USA",
+          "postalcode": "10024",
+          "distance": 0.007
+        }
+      }
+    ]
+  },
+  "40.773600,-73.956600": {
+    "type": "FeatureCollection",
+    "features": []
+  },
+  "40.809000,-73.948000": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -73.94795,
+            40.80905
+          ]
+        },
+        "properties": {
+          "layer": "address",
+          "label": "444 IMAGINARY BOULEVARD, New York, NY, USA",
+          "postalcode": "10027",
+          "distance": 0.006
+        }
+      }
+    ]
+  }
+}

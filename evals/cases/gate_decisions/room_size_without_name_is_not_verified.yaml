@@ -1,0 +1,9 @@
+description: An accepted size alone does not verify a room type; each room type is judged on its own claims.
+claims:
+  - {label: size_a, attribute: sq_ft, entity: room_type, room: deluxe, value: {min: 300, max: 320}, domain: halcyonpier.example, tier: 1, author: room, extra: true, checks: [{verdict: supports, domain: roomfinder.example, tier: 2, excerpt: x}]}
+  - {label: name_b, attribute: name, entity: room_type, room: suite, value: Skyline Suite, domain: halcyonpier.example, tier: 1, author: room, extra: true, checks: [{verdict: supports, domain: roomfinder.example, tier: 2, excerpt: x}]}
+  - {label: size_b, attribute: sq_ft, entity: room_type, room: suite, value: {min: 600, max: 600}, domain: halcyonpier.example, tier: 1, author: room, extra: true, checks: [{verdict: supports, domain: roomfinder.example, tier: 2, excerpt: x}]}
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes, name, sq_ft, sq_ft]
+  rooms_verified: [suite]

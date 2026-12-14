@@ -1,0 +1,28 @@
+{
+  "role": "verifier_extract",
+  "suite": "verifier_planted_false",
+  "trials": 1,
+  "results": [
+    {
+      "model": "claude-sonnet-5-5",
+      "pass_rate": 1.0,
+      "passed": 8,
+      "cases": 8,
+      "cost_usd": 0.0864,
+      "mean_latency_s": 7.77,
+      "failing": []
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "pass_rate": 0.875,
+      "passed": 7,
+      "cases": 8,
+      "cost_usd": 0.0574,
+      "mean_latency_s": 5.94,
+      "failing": [
+        "verifier_planted_false/lookalike_official_url"
+      ]
+    }
+  ],
+  "aborted": null
+}

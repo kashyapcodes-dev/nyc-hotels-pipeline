@@ -1,0 +1,40 @@
+{
+ "code": "Ok",
+ "routes": [
+  {
+   "distance": 25987.3,
+   "duration": 1906.1,
+   "legs": [
+    {
+     "distance": 25987.3,
+     "duration": 1906.1,
+     "steps": [],
+     "summary": "",
+     "weight": 1906.1
+    }
+   ],
+   "weight": 1906.1,
+   "weight_name": "routability"
+  }
+ ],
+ "waypoints": [
+  {
+   "distance": 62.08872957,
+   "hint": "h-gAgP___38FAAAACQAAAIwAAADfAAAA4irOQLmMX0C3BRxDnZ95QwUAAAAJAAAAjAAAAN8AAACMAwAA6CSU-yblbAKKJ5T7SORsAiQAfwEAAAAA",
+   "location": [
+    -74.177304,
+    40.690982
+   ],
+   "name": "Terminal B - Departures - Level 3"
+  },
+  {
+   "distance": 7.628419938,
+   "hint": "cNADgIzQA4AFAAAAFQAAAAAAAAAAAAAABXvHP2TWuEAAAAAAAAAAAAUAAAAVAAAAAAAAAAAAAACMAwAA7BOX-_zebQIYFJf7ON9tAgAAbwcAAAAA",
+   "location": [
+    -73.985044,
+    40.75494
+   ],
+   "name": ""
+  }
+ ]
+}

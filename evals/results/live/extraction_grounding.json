@@ -1,0 +1,37 @@
+{
+  "mode": "record",
+  "trials": 1,
+  "date": "2026-12-07",
+  "cost_usd": 0.0333,
+  "aborted": null,
+  "suite": "extraction_grounding",
+  "pass_rate": 1.0,
+  "threshold": 0.9,
+  "ok": true,
+  "cases": [
+    {
+      "case": "extraction_grounding/absent_values",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.016743,
+      "latency_ms": 8395
+    },
+    {
+      "case": "extraction_grounding/full_identity",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.008619,
+      "latency_ms": 6351
+    },
+    {
+      "case": "extraction_grounding/split_markup",
+      "passed": true,
+      "trials": 1,
+      "passed_trials": 1,
+      "cost_usd": 0.007927,
+      "latency_ms": 6258
+    }
+  ]
+}

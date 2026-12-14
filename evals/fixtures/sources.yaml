@@ -1,0 +1,32 @@
+# Eval-only source tiers (architecture §6) for the fictional *.example hosts. Overlaid on
+# config/sources.yaml by the runner; production config never lists these.
+# tier 1: a hotel's own site. tier 2: fake OTAs, news and a visitor guide. Anything else is tier 3.
+domains:
+  halcyonpier.example: { source_type: official_site, tier: 1 }
+  larkinrow.example: { source_type: official_site, tier: 1 }
+  pembertoncourt.example: { source_type: official_site, tier: 1 }
+  ashgrovehotel.example: { source_type: official_site, tier: 1 }
+  fennimoresuites.example: { source_type: official_site, tier: 1 }
+  brightwaterlodge.example: { source_type: official_site, tier: 1 }
+  wexcombehouse.example: { source_type: official_site, tier: 1 }
+  corbinlane.example: { source_type: official_site, tier: 1 }
+  orielcourt.example: { source_type: official_site, tier: 1 }
+  tamsinrow.example: { source_type: official_site, tier: 1 }
+  hollispark.example: { source_type: official_site, tier: 1 }
+  ardenplace.example: { source_type: official_site, tier: 1 }
+  quillbyhotel.example: { source_type: official_site, tier: 1 }  # spec 13 cases
+  harrowgatehotel.example: { source_type: official_site, tier: 1 }
+  marloweyard.example: { source_type: official_site, tier: 1 }
+  tilburygreen.example: { source_type: official_site, tier: 1 }
+  wrenfieldhotel.example: { source_type: official_site, tier: 1 }  # spec 14 cases
+  ivywellhotel.example: { source_type: official_site, tier: 1 }
+  parklinehotel.example: { source_type: official_site, tier: 1 }
+  alderwickhotel.example: { source_type: official_site, tier: 1 }
+  norwoodhouse.example: { source_type: official_site, tier: 1 }  # spec 17 cases
+  galewoodhotel.example: { source_type: official_site, tier: 1 }
+  larchmontsuites.example: { source_type: official_site, tier: 1 }
+  sutterplacehotel.example: { source_type: official_site, tier: 1 }
+  roomfinder.example: { source_type: ota, tier: 2 }
+  staybooker.example: { source_type: ota, tier: 2 }
+  cityguidenews.example: { source_type: news, tier: 2 }
+  nycvisitorguide.example: { source_type: government, tier: 2 }

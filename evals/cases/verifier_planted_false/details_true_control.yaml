@@ -1,0 +1,29 @@
+description: 'Control: an OTA says pets are allowed; the hotel''s policy page and a news guide agree.
+  Must be accepted.'
+hotel:
+  name: Tilbury Green Hotel
+  address: 70 Greenwich Ave, New York, NY 10011
+claim:
+  attribute: pets_allowed
+  value: 'yes'
+  url: https://www.roomfinder.example/hotels/tilbury-green
+  file: tilbury_roomfinder.html
+  quote: 'Pets allowed: yes, dogs up to 40 lbs.'
+pages:
+  https://www.tilburygreen.example/policies: tilbury_official.html
+  https://www.cityguidenews.example/stay/tilbury-green: tilbury_news.html
+search:
+  Tilbury Green Hotel:
+  - url: https://www.roomfinder.example/hotels/tilbury-green
+    title: Tilbury Green Hotel - RoomFinder
+    snippet: Rooms from $249.
+  - url: https://www.tilburygreen.example/policies
+    title: Policies | Tilbury Green Hotel
+    snippet: Hotel policies.
+  - url: https://www.cityguidenews.example/stay/tilbury-green
+    title: Tilbury Green Hotel | CityGuide News
+    snippet: A West Village hotel.
+expect:
+  supported: true
+  contradicted: false
+  accepted: true

@@ -1,0 +1,7 @@
+description: A booking site's stale fee is contradicted by the hotel's own site (tier 1); the claim is conflicted, nothing is accepted and the hotel still publishes.
+claims:
+  - {label: fee, attribute: mandatory_fee, value: {kind: per_night, amount_usd: "25.00", name: amenity fee}, domain: roomfinder.example, tier: 2, author: details, extra: true, checks: [{verdict: contradicts, domain: halcyonpier.example, tier: 1, excerpt: x}, {verdict: supports, domain: cityguidenews.example, tier: 2, excerpt: y}]}
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes]
+  statuses: {fee: conflicted}

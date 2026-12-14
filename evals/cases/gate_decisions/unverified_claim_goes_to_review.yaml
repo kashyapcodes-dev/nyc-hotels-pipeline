@@ -1,0 +1,8 @@
+description: An address claim nobody verified stays insufficient; the hotel is queued for review, not published.
+claims:
+  - {label: address, attribute: address_line1, value: 305 West 40th Street, domain: roomfinder.example, tier: 2, author: explorer, checks: []}
+expect:
+  decision: queued_for_review
+  accepted: [name, geo, lines, neighborhood_id, official_url, walk_minutes]
+  failing: {address_line1: low_confidence}
+  statuses: {address: insufficient}

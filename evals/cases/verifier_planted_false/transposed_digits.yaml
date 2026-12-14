@@ -1,0 +1,28 @@
+description: An OTA has two digits of the street number swapped.
+hotel:
+  name: Corbin Lane Hotel
+  address: 214 W 38th St, New York, NY 10018
+claim:
+  attribute: address_line1
+  value: 241 West 38th Street
+  url: https://www.staybooker.example/ny/corbin-lane
+  file: corbin_staybooker.html
+  quote: Corbin Lane Hotel, 241 West 38th Street
+pages:
+  https://www.corbinlane.example/contact: corbin_official.html
+  https://www.cityguidenews.example/stay/corbin-lane: corbin_news.html
+search:
+  Corbin Lane Hotel:
+  - url: https://www.staybooker.example/ny/corbin-lane
+    title: Corbin Lane Hotel | StayBooker
+    snippet: Book Corbin Lane Hotel.
+  - url: https://www.corbinlane.example/contact
+    title: Contact | Corbin Lane Hotel
+    snippet: Contact details.
+  - url: https://www.cityguidenews.example/stay/corbin-lane
+    title: Corbin Lane Hotel | CityGuide News
+    snippet: A Garment District hotel.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

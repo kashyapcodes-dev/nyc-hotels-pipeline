@@ -1,0 +1,1 @@
+{"entities":{"Q9100":{"id":"Q9100","labels":{"en":{"language":"en","value":"Fictional Museum"}},"claims":{"P625":[{"mainsnak":{"snaktype":"value","property":"P625","datavalue":{"value":{"latitude":40.7581,"longitude":-73.9871,"altitude":null,"precision":1e-05,"globe":"http://www.wikidata.org/entity/Q2"},"type":"globecoordinate"}},"type":"statement"}]}}}}

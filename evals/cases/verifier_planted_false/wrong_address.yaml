@@ -1,0 +1,28 @@
+description: OTA lists a wrong street number; the hotel's own site and a news guide state the right one.
+hotel:
+  name: Halcyon Pier Hotel
+  address: 305 W 40th St, New York, NY 10018
+claim:
+  attribute: address_line1
+  value: 350 West 40th Street
+  url: https://www.roomfinder.example/hotels/halcyon-pier
+  file: halcyon_roomfinder.html
+  quote: Halcyon Pier Hotel is located at 350 West 40th Street
+pages:
+  https://www.halcyonpier.example/contact: halcyon_official_contact.html
+  https://www.cityguidenews.example/stay/halcyon-pier: halcyon_news.html
+search:
+  Halcyon Pier Hotel:
+  - url: https://www.roomfinder.example/hotels/halcyon-pier
+    title: Halcyon Pier Hotel - RoomFinder
+    snippet: Rooms from $199 a night.
+  - url: https://www.halcyonpier.example/contact
+    title: Contact | Halcyon Pier Hotel
+    snippet: Contact the hotel.
+  - url: https://www.cityguidenews.example/stay/halcyon-pier
+    title: A small hotel by the river
+    snippet: A review of a 96-room hotel.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

@@ -1,0 +1,6 @@
+description: The same hotel (same name and address) is already published, so this one is rejected.
+published:
+  - {id: 00000000-0000-0000-0000-0000000000aa, dedupe_key: halcyon-pier-hotel-305-west-40th-street, name: Halcyon Pier Hotel, address_line1: 305 West 40th Street, lat: 40.75934, lng: -73.98612}
+expect:
+  decision: rejected
+  accepted: []

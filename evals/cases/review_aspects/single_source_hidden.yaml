@@ -1,0 +1,36 @@
+description: 'Service and rooms have two sources each (rooms is mixed: one page''s bed praise, another''s
+  cramped room); the rooftop terrace is on one forum page only, so its theme has no row and is not on
+  the page.'
+hotel:
+  name: Alder Quay Hotel
+  address: 88 Gansevoort Row, New York, NY
+pages:
+  https://www.cityguidenews.example/stay/alder-quay: alder_guide.html
+  https://www.travelnotes.example/alder-quay-stay: alder_blog.html
+  https://www.visitorforum.example/alder-quay-rooftop: alder_forum.html
+search:
+  Alder Quay Hotel:
+  - url: https://www.cityguidenews.example/stay/alder-quay
+    title: Alder Quay Hotel | CityGuide News
+    snippet: ''
+  - url: https://www.travelnotes.example/alder-quay-stay
+    title: Staying at the Alder Quay
+    snippet: ''
+  - url: https://www.visitorforum.example/alder-quay-rooftop
+    title: Alder Quay rooftop
+    snippet: ''
+expect:
+  shown:
+    service: 2
+    rooms: 2
+  hidden:
+  - views
+  - amenities
+  - dining
+  forbid_words:
+  - stars
+  - rating
+  - score
+  contested:
+  - rooms
+cassette_from: summary_grounding/single_source_excluded

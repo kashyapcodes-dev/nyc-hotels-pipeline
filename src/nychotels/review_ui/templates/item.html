@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% set i = v.item %}
+{% block title %}{{ i.hotel_slug }} · {{ i.attribute or "task" }}{% endblock %}
+{% block body %}
+<h1>{{ i.hotel_name }} — {{ i.attribute or i.detail.get("agent_role", "task") }}</h1>
+<p class="muted">{{ i.hotel_slug }} · hotel {{ i.hotel_status }} · {{ i.reason }}
+  {% if i.detail.get("rule") %}(rule {{ i.detail["rule"] }}){% endif %}
+  · item {{ i.status }}{% if i.resolved_by %} by {{ i.resolved_by }}{% endif %}
+  {% if i.researching %}<span class="badge">researching</span>{% endif %}</p>
+{% if i.detail.get("confidence") is not none %}
+<p class="muted">confidence {{ i.detail["confidence"] }} (threshold {{ i.detail.get("threshold") }}),
+  independent sources {{ i.detail.get("independent_sources") }} (min {{ i.detail.get("min_sources") }})</p>
+{% endif %}
+{% if i.detail.get("last_error") %}<p class="muted">last error: <code>{{ i.detail["last_error"] }}</code></p>{% endif %}
+
+{% if result %}
+<div class="msg ok">{{ result.message }}
+  {% if result.refused_links %}<br>Links refused and dropped:
+    <ul>{% for r in result.refused_links %}<li><code>{{ r }}</code></li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+{% if error %}<div class="msg err">Refused: {{ error }}</div>{% endif %}
+
+{% if i.status == "open" %}
+<p class="summary"><strong>What to check:</strong> {{ v.summary }}</p>
+{% endif %}
+
+{% if v.claims %}
+<h2>Claims</h2>
+<div class="claims">
+{% for c in v.claims %}
+  <div class="card">
+    <p><strong><code>{{ c.value|json }}</code></strong></p>
+    <p class="muted">{{ c.status }}{% if c.confidence is not none %} · confidence {{ c.confidence }}{% endif %}
+      · {{ c.author_role or ("person " ~ c.asserted_by) }}</p>
+    <p>{{ c.domain }} · tier {{ c.trust_tier }}<br>
+      <span class="muted">snapshot {{ c.snapshot_id }}: <code>{{ c.url }}</code></span></p>
+    <div class="excerpt">{{ c.excerpt }}</div>
+    {% if c.value is mapping and "lat" in c.value and "lng" in c.value and "coordinates" in c.excerpt %}
+    <p class="muted">GeoJSON lists coordinates as [lng, lat]; the value above is lat {{ c.value.lat }}, lng {{ c.value.lng }}. Not flipped.</p>{% endif %}
+    {% set link = trace_link(c.trace_id) %}
+    {% if link %}<p><a href="{{ link }}" rel="noreferrer">trace</a></p>
+    {% elif c.trace_id %}<p class="muted">trace <code>{{ c.trace_id }}</code></p>{% endif %}
+    {% if c.checks %}
+    <p><strong>Verifications</strong></p>
+    <ul>
+    {% for k in c.checks %}
+      <li>{{ k.verdict }} · {{ k.domain or "no page" }}{% if k.trust_tier %} (tier {{ k.trust_tier }}){% endif %}
+        {% if k.observed_value is not none %} · saw <code>{{ k.observed_value|json }}</code>{% endif %}
+        {% if k.url %}<br><span class="muted"><code>{{ k.url }}</code></span>{% endif %}
+        {% if k.excerpt %}<div class="excerpt">{{ k.excerpt }}</div>{% endif %}
+        <div class="muted">{{ k.rationale }}</div>
+        {% set klink = trace_link(k.trace_id) %}
+        {% if klink %}<a href="{{ klink }}" rel="noreferrer">trace</a>{% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+    {% endif %}
+    {% if i.status == "open" and i.reason != "missing" %}
+    <form method="post" action="/items/{{ i.id }}/approve">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="claim_id" value="{{ c.id }}">
+      <select name="reason" required><option value="">why? (required)</option>{% for t in reason_tags %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+      <input type="text" name="note" placeholder="note (optional)">
+      <button>Approve this value</button>
+    </form>
+    {% endif %}
+  </div>
+{% endfor %}
+</div>
+{% elif i.attribute %}
+<p>No live claim on this field.</p>
+{% endif %}
+
+{% if i.status == "open" %}
+<h2>Actions</h2>
+{% if i.attribute and v.correctable %}
+<fieldset><legend>Correct</legend>
+<form method="post" action="/items/{{ i.id }}/correct">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Value <input type="text" name="value" required></label>
+  <label>Why <select name="reason" required><option value="">why? (required)</option>{% for t in reason_tags %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></label>
+  <label>Note (optional: how you know) <textarea name="note" rows="2"></textarea></label>
+  {% if i.attribute == "address_line1" %}<p class="muted">The system step will geocode the corrected address; the gate runs after it.</p>{% endif %}
+  <button>Correct</button>
+</form>
+</fieldset>
+{% elif i.attribute %}
+<p class="muted">{{ i.attribute }} is computed by the system step: approve a value, research again,
+  or fix it through an address correction.</p>
+{% endif %}
+
+{% if i.attribute %}
+<fieldset><legend>Research again</legend>
+<form method="post" action="/items/{{ i.id }}/research">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Why <select name="reason" required><option value="">why? (required)</option>{% for t in reason_tags %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></label>
+  <label>Note for the scouts (required) <textarea name="note" rows="2" required></textarea></label>
+  <input type="url" name="url1" placeholder="link (optional)">
+  <input type="url" name="url2" placeholder="link (optional)">
+  <input type="url" name="url3" placeholder="link (optional)">
+  <label><input type="checkbox" name="field_only" checked> only this field ({{ i.attribute }})</label>
+  {% if not v.correctable %}<p class="muted">System field: this requeues the system step, which recomputes it from the current address and reads no hints.</p>
+  {% elif not v.claims %}<p class="muted">No live claim: this requeues the explorer, which re-gathers every explorer field.</p>{% endif %}
+  <button>Research again</button>
+</form>
+</fieldset>
+{% endif %}
+
+{% if i.reason == "max_retries" %}
+<fieldset><legend>Retry task</legend>
+<form method="post" action="/items/{{ i.id }}/retry">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button>Retry the {{ i.detail.get("agent_role") }} task</button>
+</form>
+</fieldset>
+{% endif %}
+
+<fieldset><legend>Reject hotel</legend>
+<form method="post" action="/items/{{ i.id }}/reject">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Why <select name="reason" required><option value="">why? (required)</option>{% for t in reason_tags %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></label>
+  <label>Note (optional) <textarea name="note" rows="2"></textarea></label>
+  <button>Reject {{ i.hotel_slug }}</button>
+</form>
+</fieldset>
+<p class="muted">Requeued work runs on the next <code>hotels run</code>; this UI never runs agents.</p>
+{% endif %}
+
+{% if v.hints %}
+<h2>Hints for this hotel</h2>
+<ul>
+{% for h in v.hints %}
+  <li>{{ h.attribute or "all fields" }}: {{ h.note }}
+    {% for u in h.urls %}<br><code>{{ u }}</code>{% endfor %}
+    <span class="muted">· {{ h.created_by }} · {{ "active" if h.active else "inactive" }}</span>
+    {% if h.active %}
+    <form method="post" action="/items/{{ i.id }}/hints/{{ h.id }}/deactivate" style="display:inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button>Deactivate</button>
+    </form>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

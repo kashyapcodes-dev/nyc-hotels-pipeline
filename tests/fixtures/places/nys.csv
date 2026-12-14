@@ -1,0 +1,3 @@
+county,license_number,dba_name,street_number,street_name,zip_code,georeference
+"NEW YORK","700001","FICTIONAL GROCERY","10","WEST 44 STREET","10036","POINT (-73.9871 40.7570)"
+"NEW YORK","700002","NO POINT MARKET","12","WEST 44 STREET","10036",""

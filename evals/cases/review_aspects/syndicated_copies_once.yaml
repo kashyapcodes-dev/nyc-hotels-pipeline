@@ -1,0 +1,26 @@
+description: The same press-release sentence about amenities is on two domains. Collapsed it is one source,
+  so amenities is hidden; service has two real sources.
+hotel:
+  name: Brindle Court Hotel
+  address: 15 Perry Mews, New York, NY
+pages:
+  https://www.cityguidenews.example/stay/brindle-court: brindle_guide.html
+  https://www.roomfinder.example/hotels/brindle-court: brindle_roomfinder.html
+search:
+  Brindle Court Hotel:
+  - url: https://www.cityguidenews.example/stay/brindle-court
+    title: Brindle Court Hotel | CityGuide News
+    snippet: ''
+  - url: https://www.roomfinder.example/hotels/brindle-court
+    title: Brindle Court Hotel | RoomFinder
+    snippet: ''
+expect:
+  shown:
+    service: 2
+  hidden:
+  - amenities
+  forbid_words:
+  - stars
+  - rating
+  - score
+cassette_from: summary_grounding/syndicated_counts_once

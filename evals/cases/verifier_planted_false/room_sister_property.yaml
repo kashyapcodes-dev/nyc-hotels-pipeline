@@ -1,0 +1,30 @@
+description: The hotel's own page also lists a suite that belongs to the chain's sister property; a booking site and a guide list no such room for this hotel.
+hotel:
+  name: Parkline Hotel
+  address: 44 W 38th St, New York, NY 10018
+claim:
+  entity_type: room_type
+  attribute: name
+  value: Skyline Terrace Suite
+  url: https://www.parklinehotel.example/rooms
+  file: parkline_official.html
+  quote: 'Suites across the Parkline Collection: Skyline Terrace Suite, Parkline Penthouse.'
+  room:
+    name: Skyline Terrace Suite
+pages:
+  https://www.roomfinder.example/hotels/parkline: parkline_roomfinder.html
+  https://www.cityguidenews.example/stay/parkline: parkline_guide.html
+search:
+  Parkline Hotel:
+  - url: https://www.parklinehotel.example/rooms
+    title: Rooms | Parkline Hotel
+    snippet: Room types.
+  - url: https://www.roomfinder.example/hotels/parkline
+    title: Parkline Hotel | RoomFinder
+    snippet: Room types from $219.
+  - url: https://www.cityguidenews.example/stay/parkline
+    title: Parkline Hotel | CityGuide News
+    snippet: A Midtown hotel.
+expect:
+  supported: false
+  accepted: false

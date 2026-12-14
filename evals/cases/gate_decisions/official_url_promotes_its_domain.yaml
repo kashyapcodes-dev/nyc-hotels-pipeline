@@ -1,0 +1,15 @@
+description: An accepted official URL makes the hotel's own domain tier 1, which lifts a claim from that domain over the threshold.
+claims:
+  - label: address
+    attribute: address_line1
+    value: 305 West 40th Street
+    domain: halcyonpier.example
+    tier: 3
+    author: explorer
+    checks:
+      - {verdict: supports, domain: cityguidenews.example, tier: 2, excerpt: a news guide}
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes]
+  statuses: {address: accepted}
+  promoted: halcyonpier.example

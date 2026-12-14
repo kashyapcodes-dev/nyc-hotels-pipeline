@@ -1,0 +1,40 @@
+{
+ "code": "Ok",
+ "routes": [
+  {
+   "distance": 12949.5,
+   "duration": 1011,
+   "legs": [
+    {
+     "distance": 12949.5,
+     "duration": 1011,
+     "steps": [],
+     "summary": "",
+     "weight": 1011
+    }
+   ],
+   "weight": 1011,
+   "weight_name": "routability"
+  }
+ ],
+ "waypoints": [
+  {
+   "distance": 38.26172171,
+   "hint": "tLQMgP___38OAAAADgAAAO0AAABZAAAACfxCQQAAAADmj1RDSHeeQg4AAAAOAAAA7QAAAFkAAACMAwAADc2Y-x4kbgJEzZj7dCVuAh4AXxEAAAAA",
+   "location": [
+    -73.872115,
+    40.772638
+   ],
+   "name": "Terminal B Arrivals"
+  },
+  {
+   "distance": 26.16753513,
+   "hint": "UhsEgP___38BAAAAHwAAACQAAAAFAAAABBz0P4S1NEJ6gb1Bcr_jQAEAAAAfAAAAJAAAAAUAAACMAwAAkCaX-zHzbQKgJ5f7wPJtAgQAzwEAAAAA",
+   "location": [
+    -73.980272,
+    40.760113
+   ],
+   "name": "6th Avenue"
+  }
+ ]
+}

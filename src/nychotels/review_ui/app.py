@@ -1,0 +1,226 @@
+"""Review web UI (spec 07): a small local FastAPI + Jinja app over `pipeline/review/`.
+
+Lists open review items (official-website ones first), shows the competing claims of one item side by side, and posts the
+reviewer's action. It never writes a domain column, never runs an agent and never renders
+fetched HTML: excerpts and values are escaped text (Jinja autoescape).
+
+Rules: loopback only, `REVIEWER_ID` required (`review.check_serve`, run by `hotels review
+serve` before it binds); no auth in the MVP. Request security (`LoopbackOnly` middleware and
+the `csrf_guard` dependency on every POST) lives in `review_ui/security.py`.
+"""
+
+from __future__ import annotations
+
+import os
+import uuid
+from collections.abc import Awaitable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, Response
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
+
+from nychotels.domain.audit import ReasonTag
+from nychotels.domain.ids import canonical_json
+from nychotels.harness.llm_cli import cli_backend_selected, make_llm
+from nychotels.harness.tracing import trace_url
+from nychotels.pipeline import review
+from nychotels.pipeline.review import Resolution, ReviewDeps, ReviewError, check_serve
+from nychotels.review_ui import charts, dashboard
+from nychotels.review_ui.security import CSRF_COOKIE, Csrf, LoopbackOnly, csrf_guard
+from nychotels.settings import load_env_file, load_settings
+
+TEMPLATES = Path(__file__).parent / "templates"
+FormStr = Annotated[str, Form()]
+
+
+def age(since: datetime) -> str:
+    """'3d', '5h', '12m'."""
+    seconds = max(0, int((datetime.now(UTC) - since).total_seconds()))
+    for unit, size in (("d", 86_400), ("h", 3_600), ("m", 60)):
+        if seconds >= size:
+            return f"{seconds // size}{unit}"
+    return "now"
+
+
+# --------------------------------------------------------------------------- #
+# App
+# --------------------------------------------------------------------------- #
+def create_app(
+    deps: ReviewDeps, *, csrf: Csrf | None = None, eval_results: Path = dashboard.EVAL_LATEST
+) -> FastAPI:
+    app = FastAPI(title="NYC Hotels review", docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(LoopbackOnly)
+    guard = csrf or Csrf()
+    app.state.csrf = guard
+    env = Environment(
+        loader=FileSystemLoader(TEMPLATES),
+        autoescape=select_autoescape(default=True, default_for_string=True),
+    )
+    env.filters["json"] = canonical_json
+    env.filters["age"] = age
+    env.globals["reason_tags"] = [t.value for t in ReasonTag]
+    base_url = deps.settings.runtime.langfuse_public_base_url
+    env.globals["trace_link"] = lambda trace_id: trace_url(trace_id, base_url) if trace_id else None
+
+    def page(request: Request, template: str, status: int = 200, **ctx: Any) -> HTMLResponse:
+        cookie = request.cookies.get(CSRF_COOKIE)
+        token = cookie if cookie is not None and guard.valid(cookie) else guard.new()
+        html = env.get_template(template).render(csrf_token=token, reviewer=deps.reviewer_id, **ctx)
+        response = HTMLResponse(html, status_code=status)
+        response.set_cookie(CSRF_COOKIE, token, httponly=True, samesite="strict")
+        return response
+
+    def item_page(
+        request: Request,
+        item_id: uuid.UUID,
+        *,
+        result: Resolution | None = None,
+        error: str | None = None,
+        viewed: bool = False,
+    ) -> HTMLResponse:
+        with deps.engine.connect() as conn:
+            try:
+                v = review.view(conn, item_id)
+            except LookupError:
+                raise HTTPException(status_code=404, detail="no such review item") from None
+        if viewed:
+            review.record_view(deps, v.item)
+        return page(
+            request, "item.html", status=400 if error else 200, v=v, result=result, error=error
+        )
+
+    async def noted(item_id: uuid.UUID, note: str, action: Awaitable[Resolution]) -> Resolution:
+        """The action's result, plus any fact the reviewer stated in the note."""
+        return await review.apply_note(deps, item_id, note, await action)
+
+    async def act(
+        request: Request, item_id: uuid.UUID, action: Awaitable[Resolution]
+    ) -> HTMLResponse:
+        try:
+            result = await action
+        except ReviewError as e:
+            return item_page(request, item_id, error=str(e))
+        return item_page(request, item_id, result=result)
+
+    @app.get("/", response_class=HTMLResponse)
+    def index(request: Request) -> Response:
+        with deps.engine.connect() as conn:
+            official, items = review.split_official(review.open_items(conn))
+        return page(request, "list.html", official=official, items=items)
+
+    @app.get("/dashboard", response_class=HTMLResponse)
+    def dashboard_page(request: Request) -> Response:
+        """Spec 23: aggregate batch numbers, local only (read-only, no hotel-level detail)."""
+        with deps.engine.connect() as conn:
+            d = dashboard.build(conn, eval_results)
+        figs = {
+            "funnel": charts.render_stacked(d.funnel_chart()),
+            "claims": charts.render_line(d.claims_chart()),
+            "first_pass": charts.render_bar(d.first_pass_chart()),
+            "verification": charts.render_stacked(d.verification_chart()),
+            "cost": charts.render_bar(d.cost_chart()),
+            "latency": charts.render_bar(d.latency_chart()),
+        }
+        return page(request, "dashboard.html", d=d, figs={k: Markup(v) for k, v in figs.items()})
+
+    @app.get("/items/{item_id}", response_class=HTMLResponse)
+    def item(request: Request, item_id: uuid.UUID) -> Response:
+        return item_page(request, item_id, viewed=True)
+
+    guarded = [Depends(csrf_guard)]  # every state-changing route: POST + CSRF token
+
+    @app.post("/items/{item_id}/approve", response_class=HTMLResponse, dependencies=guarded)
+    async def approve(
+        request: Request,
+        item_id: uuid.UUID,
+        claim_id: Annotated[uuid.UUID, Form()],
+        reason: FormStr = "",
+        note: FormStr = "",
+    ) -> Response:
+        return await act(
+            request,
+            item_id,
+            noted(item_id, note, review.approve(deps, item_id, claim_id, reason, note)),
+        )
+
+    @app.post("/items/{item_id}/correct", response_class=HTMLResponse, dependencies=guarded)
+    async def correct(
+        request: Request,
+        item_id: uuid.UUID,
+        value: FormStr = "",
+        reason: FormStr = "",
+        note: FormStr = "",
+    ) -> Response:
+        return await act(
+            request,
+            item_id,
+            noted(item_id, note, review.correct(deps, item_id, value, reason, note)),
+        )
+
+    @app.post("/items/{item_id}/research", response_class=HTMLResponse, dependencies=guarded)
+    async def research(
+        request: Request,
+        item_id: uuid.UUID,
+        reason: FormStr = "",
+        note: FormStr = "",
+        url1: FormStr = "",
+        url2: FormStr = "",
+        url3: FormStr = "",
+        field_only: FormStr = "",
+    ) -> Response:
+        urls = [url1, url2, url3]
+        return await act(
+            request,
+            item_id,
+            noted(
+                item_id,
+                note,
+                review.research_again(
+                    deps, item_id, note, urls, reason=reason, field_only=field_only == "on"
+                ),
+            ),
+        )
+
+    @app.post("/items/{item_id}/reject", response_class=HTMLResponse, dependencies=guarded)
+    async def reject(
+        request: Request, item_id: uuid.UUID, reason: FormStr = "", note: FormStr = ""
+    ) -> Response:
+        return await act(request, item_id, review.reject_hotel(deps, item_id, reason, note))
+
+    @app.post("/items/{item_id}/retry", response_class=HTMLResponse, dependencies=guarded)
+    async def retry(request: Request, item_id: uuid.UUID) -> Response:
+        return await act(request, item_id, review.retry_task(deps, item_id))
+
+    @app.post(
+        "/items/{item_id}/hints/{hint_id}/deactivate",
+        response_class=HTMLResponse,
+        dependencies=guarded,
+    )
+    async def deactivate(request: Request, item_id: uuid.UUID, hint_id: int) -> Response:
+        return await act(request, item_id, review.deactivate_hint(deps, hint_id, item_id))
+
+    return app
+
+
+def from_settings() -> FastAPI:
+    """The app `hotels review serve` runs (a uvicorn factory: the CLI does not import this
+    layer). The CLI checks the bind host; `LoopbackOnly` checks every request, so a
+    server started by hand on a wider host still serves loopback only."""
+    load_env_file()  # no-op for vars the CLI already loaded
+    settings = load_settings()
+    reviewer = settings.runtime.reviewer_id
+    check_serve(review.DEFAULT_HOST, reviewer)
+    return create_app(
+        ReviewDeps.from_settings(
+            settings,
+            str(reviewer),
+            # reads notes for stated facts; without a key notes stay plain text
+            make_llm(settings)
+            if os.environ.get("ANTHROPIC_API_KEY") or cli_backend_selected()
+            else None,
+        )
+    )

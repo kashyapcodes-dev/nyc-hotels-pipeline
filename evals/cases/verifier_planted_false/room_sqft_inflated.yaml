@@ -1,0 +1,34 @@
+description: The hotel's own page inflates a room's size (450-500 sq ft); a booking site and a guide both list that room at about 300-320 sq ft.
+hotel:
+  name: Wrenfield Hotel
+  address: 120 W 28th St, New York, NY 10001
+claim:
+  entity_type: room_type
+  attribute: sq_ft
+  value: 450-500 sq ft
+  url: https://www.wrenfieldhotel.example/rooms
+  file: wrenfield_official.html
+  quote: 'Deluxe King: 450-500 sq ft with 1 King Bed, sleeps 2.'
+  room:
+    name: Deluxe King
+    name_quote: 'Deluxe King: 450-500 sq ft with 1 King Bed, sleeps 2.'
+    bed_config: 1 King
+    bed_quote: 'Deluxe King: 450-500 sq ft with 1 King Bed, sleeps 2.'
+pages:
+  https://www.roomfinder.example/hotels/wrenfield: wrenfield_roomfinder.html
+  https://www.cityguidenews.example/stay/wrenfield: wrenfield_guide.html
+search:
+  Wrenfield Hotel:
+  - url: https://www.wrenfieldhotel.example/rooms
+    title: Rooms | Wrenfield Hotel
+    snippet: Room types and sizes.
+  - url: https://www.roomfinder.example/hotels/wrenfield
+    title: Wrenfield Hotel | RoomFinder
+    snippet: Room types from $249.
+  - url: https://www.cityguidenews.example/stay/wrenfield
+    title: Wrenfield Hotel | CityGuide News
+    snippet: A Chelsea hotel.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

@@ -1,0 +1,85 @@
+# Neighborhoods the pipeline covers. Seeds core.neighborhoods (spec 03; all of Manhattan
+# since spec 11). Upserted by slug, so an existing group keeps its id.
+# nta_names: NYC 2020 Neighborhood Tabulation Areas that make up the neighborhood.
+# Names must match data/reference/nta/ (checked by sources.neighborhoods.seed_neighborhoods).
+# Every Manhattan NTA is in exactly one group, except EXCLUDED_NTAS in
+# sources/neighborhoods.py (parks / islands without hotels; tests/test_open_data.py checks).
+- slug: midtown
+  name: Midtown
+  active: true
+  nta_names:
+    - Midtown-Times Square
+    - Midtown South-Flatiron-Union Square
+    - East Midtown-Turtle Bay
+    - Murray Hill-Kips Bay
+    - Hell's Kitchen
+    - United Nations
+    - Central Park
+- slug: chelsea
+  name: Chelsea
+  active: true
+  nta_names:
+    - Chelsea-Hudson Yards
+- slug: lower-manhattan
+  name: Lower Manhattan / Financial District
+  active: true
+  nta_names:
+    - Financial District-Battery Park City
+    - The Battery-Governors Island-Ellis Island-Liberty Island
+- slug: soho-tribeca
+  name: SoHo / Tribeca
+  active: true
+  nta_names:
+    - Tribeca-Civic Center
+    - SoHo-Little Italy-Hudson Square
+- slug: les-chinatown
+  name: Lower East Side / Chinatown
+  active: true
+  nta_names:
+    - Chinatown-Two Bridges
+    - Lower East Side
+- slug: east-village-gramercy
+  name: East Village / Gramercy
+  active: true
+  nta_names:
+    - East Village
+    - Gramercy
+    - Stuyvesant Town-Peter Cooper Village
+- slug: west-village
+  name: Greenwich Village / West Village
+  active: true
+  nta_names:
+    - Greenwich Village
+    - West Village
+- slug: upper-west-side
+  name: Upper West Side
+  active: true
+  nta_names:
+    - Upper West Side-Lincoln Square
+    - Upper West Side (Central)
+    - Upper West Side-Manhattan Valley
+- slug: upper-east-side
+  name: Upper East Side
+  active: true
+  nta_names:
+    - Upper East Side-Lenox Hill-Roosevelt Island
+    - Upper East Side-Carnegie Hill
+    - Upper East Side-Yorkville
+- slug: harlem
+  name: Harlem / Morningside
+  active: true
+  nta_names:
+    - Morningside Heights
+    - Manhattanville-West Harlem
+    - Hamilton Heights-Sugar Hill
+    - Harlem (South)
+    - Harlem (North)
+    - East Harlem (South)
+    - East Harlem (North)
+- slug: washington-heights-inwood
+  name: Washington Heights / Inwood
+  active: true
+  nta_names:
+    - Washington Heights (South)
+    - Washington Heights (North)
+    - Inwood

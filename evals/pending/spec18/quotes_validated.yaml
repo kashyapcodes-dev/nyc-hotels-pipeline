@@ -1,0 +1,26 @@
+description: One page opens with a curly-quoted guest remark (HTML entities, a non-breaking space) that
+  tempts the extractor to paraphrase inside its quote. Every stored quote must still be literally on its
+  page; the dropped count is reported.
+hotel:
+  name: Penrose Hall Hotel
+  address: 44 Penrose Place, New York, NY
+pages:
+  https://www.cityguidenews.example/stay/penrose-hall: penrose_guide.html
+  https://www.travelnotes.example/penrose-hall-weekend: penrose_blog.html
+search:
+  Penrose Hall Hotel:
+  - url: https://www.cityguidenews.example/stay/penrose-hall
+    title: Penrose Hall Hotel | CityGuide News
+    snippet: ''
+  - url: https://www.travelnotes.example/penrose-hall-weekend
+    title: Penrose Hall weekend
+    snippet: ''
+expect:
+  shown:
+    service: 2
+  hidden:
+  - dining
+  - views
+  forbid_words:
+  - stars
+  - rating

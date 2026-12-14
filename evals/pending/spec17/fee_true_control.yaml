@@ -1,0 +1,29 @@
+description: "Control: the hotel's own page states a $35 nightly destination fee; a booking site and a guide state the same fee. Must be accepted."
+hotel:
+  name: Norwood House Hotel
+  address: 18 East 29th Street, New York, NY 10016
+claim:
+  attribute: mandatory_fee
+  value: '$35 per night'
+  url: https://www.norwoodhouse.example/fees
+  file: norwood_official.html
+  quote: 'A destination fee of $35 per night applies to every stay.'
+pages:
+  https://www.norwoodhouse.example/fees: norwood_official.html
+  https://www.roomfinder.example/hotels/norwood: norwood_roomfinder.html
+  https://www.cityguidenews.example/stay/norwood: norwood_guide.html
+search:
+  Norwood House Hotel:
+  - url: https://www.norwoodhouse.example/fees
+    title: Norwood House Hotel fees
+    snippet: Hotel fees.
+  - url: https://www.roomfinder.example/hotels/norwood
+    title: Norwood House Hotel | RoomFinder
+    snippet: Rooms and fees.
+  - url: https://www.cityguidenews.example/stay/norwood
+    title: Norwood House Hotel | CityGuide News
+    snippet: A Manhattan hotel.
+expect:
+  supported: true
+  contradicted: false
+  accepted: true

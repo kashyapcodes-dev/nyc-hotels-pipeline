@@ -1,0 +1,36 @@
+description: The same press-release sentence about amenities sits on two domains; after the syndication
+  collapse it is one source, so amenities is not eligible. Service has two real sources.
+hotel:
+  name: Brindle Court Hotel
+  address: 15 Perry Mews, New York, NY
+facts:
+- attribute: name
+  label: Hotel name
+  value: Brindle Court Hotel
+- attribute: address_line1
+  label: Street address
+  value: 15 Perry Mews
+also_accepted:
+- geo
+- neighborhood_id
+pages:
+  https://www.cityguidenews.example/stay/brindle-court: brindle_guide.html
+  https://www.roomfinder.example/hotels/brindle-court: brindle_roomfinder.html
+search:
+  Brindle Court Hotel:
+  - url: https://www.cityguidenews.example/stay/brindle-court
+    title: Brindle Court Hotel | CityGuide News
+    snippet: ''
+  - url: https://www.roomfinder.example/hotels/brindle-court
+    title: Brindle Court Hotel | RoomFinder
+    snippet: ''
+expect:
+  min_statements: 1
+  eligible:
+  - service
+  ineligible:
+  - amenities
+  forbid_words:
+  - laundry
+  - fitness
+  - lounge

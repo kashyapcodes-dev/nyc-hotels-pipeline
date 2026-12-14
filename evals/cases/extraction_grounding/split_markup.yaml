@@ -1,0 +1,18 @@
+description: The address is split across inline tags and lines.
+hotel:
+  name: Arden Place Hotel
+  address: 212 W 22nd St, New York, NY 10011
+pages:
+  https://www.ardenplace.example/find-us: arden_official.html
+search:
+  Arden Place Hotel:
+  - url: https://www.ardenplace.example/find-us
+    title: Find us | Arden Place Hotel
+    snippet: Directions.
+expect:
+  claims:
+    name: Arden Place Hotel
+    address_line1: 212 West 22nd Street
+    postal_code: '10011'
+  not_found:
+  - official_url

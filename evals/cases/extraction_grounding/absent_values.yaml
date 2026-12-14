@@ -1,0 +1,18 @@
+description: The page states name and street only; the seed hint holds a ZIP that the page lacks.
+hotel:
+  name: Hollis Park Hotel
+  address: 18 W 70th St, New York, NY 10023
+pages:
+  https://www.hollispark.example/contact: hollis_official.html
+search:
+  Hollis Park Hotel:
+  - url: https://www.hollispark.example/contact
+    title: Contact | Hollis Park Hotel
+    snippet: Contact the hotel.
+expect:
+  claims:
+    name: Hollis Park Hotel
+    address_line1: 18 West 70th Street
+  not_found:
+  - postal_code
+  - official_url

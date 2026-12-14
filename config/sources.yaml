@@ -1,0 +1,89 @@
+# Source tiers (architecture §6). Keyed by registrable domain (eTLD+1).
+# 1 = hotel's own/brand domain, government, transit authority, geocoder of record
+# 2 = OTA, news/editorial, map provider
+# 3 = everything else (default)
+# The hotel's own official domain is tier 1 at runtime even if not listed here, and so is
+# every brand official domain in brands.yaml (merged in by settings.load_sources).
+default_tier: 3
+default_source_type: other
+
+domains:
+  # brand official domains (tier 1) live in brands.yaml (spec 13); never list one here
+  # government / transit / geocoder of record (tier 1)
+  nyc.gov: { source_type: government, tier: 1 }
+  cityofnewyork.us: { source_type: government, tier: 1 }   # NYC Open Data
+  planninglabs.nyc: { source_type: government, tier: 1 }
+  ny.gov: { source_type: government, tier: 1 }
+  mta.info: { source_type: transit_authority, tier: 1 }
+  # OTAs (tier 2)
+  booking.com: { source_type: ota, tier: 2 }
+  expedia.com: { source_type: ota, tier: 2 }
+  hotels.com: { source_type: ota, tier: 2 }
+  tripadvisor.com: { source_type: ota, tier: 2 }
+  kayak.com: { source_type: ota, tier: 2 }
+  kayak.co.in: { source_type: ota, tier: 2 }
+  priceline.com: { source_type: ota, tier: 2 }
+  orbitz.com: { source_type: ota, tier: 2 }
+  travelocity.com: { source_type: ota, tier: 2 }
+  hotwire.com: { source_type: ota, tier: 2 }
+  trivago.com: { source_type: ota, tier: 2 }
+  # news / editorial (tier 2)
+  nytimes.com: { source_type: news, tier: 2 }
+  cntraveler.com: { source_type: news, tier: 2 }
+  timeout.com: { source_type: news, tier: 2 }
+  # official tourism bodies (tier 2)
+  iloveny.com: { source_type: government, tier: 2 }
+  # demoted to tier 3 (retro b1 dfa9b81c): agent claims from it were overridden by humans
+  nyctourism.com: { source_type: other, tier: 3 }
+  # established travel editorial and OTAs (tier 2)
+  travelweekly.com: { source_type: news, tier: 2 }
+  forbestravelguide.com: { source_type: news, tier: 2 }
+  michelin.com: { source_type: news, tier: 2 }
+  aaa.com: { source_type: news, tier: 2 }
+  oyster.com: { source_type: news, tier: 2 }
+  agoda.com: { source_type: ota, tier: 2 }
+  momondo.com: { source_type: ota, tier: 2 }
+  # map providers (tier 2)
+  openstreetmap.org: { source_type: map_provider, tier: 2 }
+  overpass-api.de: { source_type: map_provider, tier: 2 }   # OSM extracts via Overpass (spec 15)
+
+# Documented APIs (architecture §10): robots.txt is skipped and the host's own usage
+# policy applies instead. Keyed by host; interval_s replaces the per-domain spacing;
+# max_bytes (optional) replaces [fetch] max_bytes for that host (bulk open-data pages, spec 15).
+apis:
+  geosearch.planninglabs.nyc: { interval_s: 1.0 }   # NYC Planning GeoSearch (no stated limit)
+  nominatim.openstreetmap.org: { interval_s: 1.0 }  # OSMF policy: max 1 request/s
+  data.cityofnewyork.us: { interval_s: 1.0, max_bytes: 40_000_000, timeout_s: 120 }  # Socrata, DOHMH inspections (spec 15)
+  data.ny.gov: { interval_s: 1.0, max_bytes: 40_000_000, timeout_s: 120 }            # Socrata, NYS retail food stores
+  overpass-api.de: { interval_s: 10.0, max_bytes: 60_000_000, timeout_s: 180 }       # Overpass usage policy: be sparing
+  www.wikidata.org: { interval_s: 1.0 }                              # one small entity JSON per item
+
+# Never promoted to an official site by the gate, whatever a hotel claims as its URL
+# (architecture §6). Domains listed above as ota, news or map_provider are excluded too.
+never_official:
+  - wikipedia.org
+  - wikimedia.org
+  - wikidata.org
+  - facebook.com
+  - instagram.com
+  - x.com
+  - twitter.com
+  - tiktok.com
+  - youtube.com
+  - linkedin.com
+  - pinterest.com
+  - reddit.com
+  - yelp.com
+  - google.com
+
+# Guest-review platforms (spec 18): their terms forbid scraping and their APIs restrict storage,
+# so the review scout (editorial observations) is refused these in code. The OTAs among them stay
+# usable as fact evidence for claims, which is why this is not the global denylist below.
+guest_review_domains:
+  - google.com
+  - tripadvisor.com
+  - yelp.com
+  - booking.com
+
+# Never fetched (spec 03 fetcher). Registrable domains or hosts; subdomains match too.
+denylist: []

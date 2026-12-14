@@ -1,0 +1,153 @@
+{
+ "hotels": {
+  "harbor": [
+   40.75,
+   -73.99
+  ],
+  "lantern": [
+   40.76,
+   -73.98
+  ],
+  "moved": [
+   40.755,
+   -73.985
+  ]
+ },
+ "responses": [
+  {
+   "mode": "transit",
+   "airport": "jfk",
+   "dest": [
+    40.75,
+    -73.99
+   ],
+   "file": "otp_jfk_harbor.json"
+  },
+  {
+   "mode": "car",
+   "airport": "jfk",
+   "dest": [
+    40.75,
+    -73.99
+   ],
+   "file": "osrm_jfk_harbor.json"
+  },
+  {
+   "mode": "transit",
+   "airport": "lga",
+   "dest": [
+    40.75,
+    -73.99
+   ],
+   "file": "otp_lga_harbor.json"
+  },
+  {
+   "mode": "car",
+   "airport": "lga",
+   "dest": [
+    40.75,
+    -73.99
+   ],
+   "file": "osrm_lga_harbor.json"
+  },
+  {
+   "mode": "car",
+   "airport": "ewr",
+   "dest": [
+    40.75,
+    -73.99
+   ],
+   "file": "osrm_ewr_harbor.json"
+  },
+  {
+   "mode": "transit",
+   "airport": "jfk",
+   "dest": [
+    40.76,
+    -73.98
+   ],
+   "file": "otp_jfk_lantern.json"
+  },
+  {
+   "mode": "car",
+   "airport": "jfk",
+   "dest": [
+    40.76,
+    -73.98
+   ],
+   "file": "osrm_jfk_lantern.json"
+  },
+  {
+   "mode": "transit",
+   "airport": "lga",
+   "dest": [
+    40.76,
+    -73.98
+   ],
+   "file": "otp_lga_lantern.json"
+  },
+  {
+   "mode": "car",
+   "airport": "lga",
+   "dest": [
+    40.76,
+    -73.98
+   ],
+   "file": "osrm_lga_lantern.json"
+  },
+  {
+   "mode": "car",
+   "airport": "ewr",
+   "dest": [
+    40.76,
+    -73.98
+   ],
+   "file": "osrm_ewr_lantern.json"
+  },
+  {
+   "mode": "transit",
+   "airport": "jfk",
+   "dest": [
+    40.755,
+    -73.985
+   ],
+   "file": "otp_jfk_moved.json"
+  },
+  {
+   "mode": "car",
+   "airport": "jfk",
+   "dest": [
+    40.755,
+    -73.985
+   ],
+   "file": "osrm_jfk_moved.json"
+  },
+  {
+   "mode": "transit",
+   "airport": "lga",
+   "dest": [
+    40.755,
+    -73.985
+   ],
+   "file": "otp_lga_moved.json"
+  },
+  {
+   "mode": "car",
+   "airport": "lga",
+   "dest": [
+    40.755,
+    -73.985
+   ],
+   "file": "osrm_lga_moved.json"
+  },
+  {
+   "mode": "car",
+   "airport": "ewr",
+   "dest": [
+    40.755,
+    -73.985
+   ],
+   "file": "osrm_ewr_moved.json"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+description: A fee that two other websites support within $1 is accepted; the hotel publishes as before.
+claims:
+  - {label: fee, attribute: mandatory_fee, value: {kind: per_night, amount_usd: "35.00", name: destination fee}, domain: halcyonpier.example, tier: 1, author: details, extra: true, checks: [{verdict: supports, domain: roomfinder.example, tier: 2, excerpt: x}, {verdict: supports, domain: cityguidenews.example, tier: 2, excerpt: y}]}
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes, mandatory_fee]
+  statuses: {fee: accepted}

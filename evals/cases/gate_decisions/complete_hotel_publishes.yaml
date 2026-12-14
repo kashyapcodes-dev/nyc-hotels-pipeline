@@ -1,0 +1,4 @@
+description: Every required field has a tier-1 supporter, so the hotel publishes and all claims are accepted.
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes]

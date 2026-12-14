@@ -1,0 +1,74 @@
+{
+ "data": {
+  "plan": {
+   "itineraries": [
+    {
+     "duration": 4800,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA"
+        },
+        "longName": "A",
+        "shortName": "A"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 3721,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA"
+        },
+        "longName": "E",
+        "shortName": "E"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

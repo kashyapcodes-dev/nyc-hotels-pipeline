@@ -1,0 +1,15 @@
+description: A tier-3 contradiction does not block a claim that a tier-1 page supports; the claim is accepted.
+claims:
+  - label: address
+    attribute: address_line1
+    value: 305 West 40th Street
+    domain: roomfinder.example
+    tier: 2
+    author: explorer
+    checks:
+      - {verdict: supports, domain: halcyonpier.example, tier: 1, excerpt: the hotel's own site}
+      - {verdict: contradicts, domain: travelnotes.example, tier: 3, excerpt: an out-of-date blog}
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes]
+  statuses: {address: accepted}

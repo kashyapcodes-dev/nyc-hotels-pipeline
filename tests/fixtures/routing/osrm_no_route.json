@@ -1,0 +1,6 @@
+{
+ "code": "NoRoute",
+ "message": "Impossible route between points",
+ "routes": [],
+ "waypoints": []
+}

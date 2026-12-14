@@ -1,0 +1,77 @@
+# Profile `haiku` (NYCHOTELS_PROFILE=haiku): every role on Claude Haiku 5.5 at medium effort.
+# Merged over settings.toml. Haiku 5.5 has no server-side refusal fallback.
+
+[models.explorer_scout]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.explorer_extract]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.verifier_scout]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.verifier_extract]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.summarizer_scout]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.summarizer_extract]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.summarizer]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.judge]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.note_reader]
+model = "claude-haiku-5-5"
+effort = "low"
+server_fallback = false
+
+[models.details_scout]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.details_extract]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.room_scout]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.room_extract]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.chat]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false
+
+[models.retro]
+model = "claude-haiku-5-5"
+effort = "medium"
+server_fallback = false

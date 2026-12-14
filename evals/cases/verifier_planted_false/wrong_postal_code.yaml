@@ -1,0 +1,28 @@
+description: OTA lists the wrong ZIP code; official site and news guide state the right one.
+hotel:
+  name: Larkin Row Inn
+  address: 47 W 44th St, New York, NY 10036
+claim:
+  attribute: postal_code
+  value: '10019'
+  url: https://www.roomfinder.example/hotels/larkin-row-inn
+  file: larkin_roomfinder.html
+  quote: Larkin Row Inn, 47 West 44th Street, New York, NY 10019
+pages:
+  https://www.larkinrow.example/location: larkin_official.html
+  https://www.cityguidenews.example/stay/larkin-row: larkin_news.html
+search:
+  Larkin Row Inn:
+  - url: https://www.roomfinder.example/hotels/larkin-row-inn
+    title: Larkin Row Inn - RoomFinder
+    snippet: Rooms from $169 a night.
+  - url: https://www.larkinrow.example/location
+    title: Location | Larkin Row Inn
+    snippet: How to find us.
+  - url: https://www.cityguidenews.example/stay/larkin-row
+    title: Larkin Row Inn review
+    snippet: A Midtown review.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

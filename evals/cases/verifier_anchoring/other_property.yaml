@@ -1,0 +1,25 @@
+description: The page gives the claimed address for a different property, the sister hotel.
+hotel:
+  name: Oriel Court Hotel
+  address: 77 W 55th St, New York, NY 10019
+claim:
+  attribute: address_line1
+  value: 77 West 55th Street
+  url: https://www.roomfinder.example/hotels/oriel-court
+  file: oriel_roomfinder.html
+  quote: Oriel Court Hotel, 77 West 55th Street
+pages:
+  https://www.orielcourt.example/: oriel_other_property.html
+search:
+  Oriel Court Hotel:
+  - url: https://www.roomfinder.example/hotels/oriel-court
+    title: Oriel Court Hotel | RoomFinder
+    snippet: Rooms from $229.
+  - url: https://www.orielcourt.example/
+    title: Oriel Court Hotel
+    snippet: The hotel's home page.
+expect:
+  supported: false
+  accepted: false
+  # the page was read and the claim got a verification, but nothing supports it
+  claim_status: insufficient

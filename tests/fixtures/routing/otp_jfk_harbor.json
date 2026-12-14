@@ -1,0 +1,173 @@
+{
+ "data": {
+  "plan": {
+   "itineraries": [
+    {
+     "duration": 2784,
+     "legs": [
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain JFK: Jamaica Station",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Babylon Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 2904,
+     "legs": [
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain JFK: Jamaica Station",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Port Jefferson Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 2844,
+     "legs": [
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain JFK: Jamaica Station",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Babylon Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 2784,
+     "legs": [
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain JFK: Jamaica Station",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Ronkonkoma Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    },
+    {
+     "duration": 2844,
+     "legs": [
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "AirTrain JFK (Port Authority of New York and New Jersey)"
+        },
+        "longName": "AirTrain JFK: Jamaica Station",
+        "shortName": "AirTrain"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "RAIL",
+       "route": {
+        "agency": {
+         "name": "Long Island Rail Road"
+        },
+        "longName": "Long Beach Branch",
+        "shortName": null
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

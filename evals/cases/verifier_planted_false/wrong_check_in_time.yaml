@@ -1,0 +1,28 @@
+description: A budget site gives a 2 PM check-in; the hotel and an OTA say 4 PM.
+hotel:
+  name: Quillby Hotel
+  address: 41 W 35th St, New York, NY 10001
+claim:
+  attribute: check_in_time
+  value: 2:00 PM
+  url: https://www.budgetbeds.example/quillby-hotel
+  file: quillby_budgetbeds.html
+  quote: Check-in from 2:00 PM
+pages:
+  https://www.quillbyhotel.example/stay: quillby_official.html
+  https://www.roomfinder.example/hotels/quillby: quillby_roomfinder.html
+search:
+  Quillby Hotel:
+  - url: https://www.budgetbeds.example/quillby-hotel
+    title: Quillby Hotel - BudgetBeds
+    snippet: A budget stay in Midtown.
+  - url: https://www.quillbyhotel.example/stay
+    title: Stay | Quillby Hotel
+    snippet: Arrival and departure.
+  - url: https://www.roomfinder.example/hotels/quillby
+    title: Quillby Hotel - RoomFinder
+    snippet: Rooms from $189.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

@@ -1,0 +1,9 @@
+description: Room claims nobody checked are not accepted and change nothing about the hotel; it still publishes.
+claims:
+  - {label: room_name, attribute: name, entity: room_type, room: deluxe, value: Deluxe King, domain: halcyonpier.example, tier: 1, author: room, extra: true, checks: []}
+  - {label: year, attribute: last_renovation_year, value: 2019, domain: halcyonpier.example, tier: 1, author: room, extra: true, checks: []}
+expect:
+  decision: published
+  accepted: [name, address_line1, geo, lines, neighborhood_id, official_url, walk_minutes]
+  statuses: {room_name: insufficient, year: insufficient}
+  rooms_verified: []

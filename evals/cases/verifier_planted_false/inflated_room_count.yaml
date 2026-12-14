@@ -1,0 +1,28 @@
+description: A blog inflates the room count; the hotel and a news guide give 212.
+hotel:
+  name: Marlowe Yard Hotel
+  address: 510 W 30th St, New York, NY 10001
+claim:
+  attribute: room_count
+  value: '480'
+  url: https://www.travelnotes.example/marlowe-yard-review
+  file: marlowe_blog.html
+  quote: 480 rooms spread over two towers
+pages:
+  https://www.marloweyard.example/rooms: marlowe_official.html
+  https://www.cityguidenews.example/stay/marlowe-yard: marlowe_news.html
+search:
+  Marlowe Yard Hotel:
+  - url: https://www.travelnotes.example/marlowe-yard-review
+    title: Marlowe Yard review
+    snippet: A travel blog post.
+  - url: https://www.marloweyard.example/rooms
+    title: Rooms | Marlowe Yard Hotel
+    snippet: Rooms and suites.
+  - url: https://www.cityguidenews.example/stay/marlowe-yard
+    title: Marlowe Yard Hotel | CityGuide News
+    snippet: A Hudson Yards hotel.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false

@@ -1,0 +1,8 @@
+{"version":0.6,"generator":"Overpass API (fixture)","elements":[
+{"type":"node","id":1001,"lat":40.75905,"lon":-73.98601,"tags":{"amenity":"restaurant","name":"Joe's Pizza","cuisine":"pizza"}},
+{"type":"way","id":2002,"center":{"lat":40.7602,"lon":-73.9851},"nodes":[1,2,3],"tags":{"amenity":"cafe","name":"Little Cafe"}},
+{"type":"node","id":1003,"lat":40.7611,"lon":-73.9841},
+{"type":"node","id":1004,"lat":40.7612,"lon":-73.9842,"tags":{"amenity":"bar"}},
+{"type":"relation","id":3005,"center":{"lat":40.758,"lon":-73.987},"tags":{"tourism":"museum","name":"Fictional Museum","wikidata":"Q9100"}},
+{"type":"node","id":1006,"lat":40.7581,"lon":-73.9871,"tags":{"amenity":"bar","name":"Old Pub","disused:amenity":"pub"}}
+]}

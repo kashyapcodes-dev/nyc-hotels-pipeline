@@ -1,0 +1,24 @@
+var/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.idea/
+data/
+# Kaggle bulk-import batches (spec 11): never committed. Explicit because tracked data/seed
+# files were force-added, so `data/` alone is not the rule that keeps these out.
+data/seed/kaggle/
+data/kaggle_hotel_data.csv
+
+# secrets
+*.pem
+*.key
+credentials*.json
+.env
+.env.*
+!.env.example
+# private build log: notes for kashyap.codes posts / videos
+journal/

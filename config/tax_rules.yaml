@@ -1,0 +1,66 @@
+# City-wide hotel taxes and fees shown on every hotel page (spec 17). Hand-curated and
+# code-reviewed: no model reads or writes this file, and taxes are not claims. The loader
+# (src/nychotels/domain/taxes.py) refuses a file that does not validate; `hotels site build`
+# fails with it.
+#
+# Rules: a rate change is a NEW row with the same id whose effective_from is the previous
+# row's effective_to + 1 day (no gap, no overlap, one open-ended row at most). Every rule
+# carries at least one citation on an official domain (suffixes below).
+#
+# Confirmed against the official pages on 2026-12-02 (checked_on). effective_from is the start of
+# the period this file vouches for, not necessarily the date the law began.
+official_domain_suffixes: [".gov", ".ny.us"]
+rules:
+  - id: nys_nyc_sales_tax
+    label: Sales tax (state + city + MCTD)
+    kind: percent_of_room_rate
+    rate_percent: 8.875
+    effective_from: 2025-01-01
+    effective_to: null
+    citations:
+      - authority: NYS Dept of Taxation and Finance (hotel and motel occupancy)
+        url: "https://www.tax.ny.gov/pubs_and_bulls/tg_bulletins/st/hotel_and_motel_occupancy.htm"
+        checked_on: 2026-12-02
+      - authority: NYS Dept of Taxation and Finance (Form ST-810.5, rates for NYC, days 1 through 90)
+        url: "https://www.tax.ny.gov/pdf/2027/st/st810_5_0327.pdf"
+        checked_on: 2026-12-02
+  - id: nyc_hotel_occupancy_tax
+    label: NYC hotel room occupancy tax
+    kind: percent_of_room_rate
+    rate_percent: 5.875
+    effective_from: 2025-01-01
+    # NYC-HTX 2026 instructions: 5.875% for occupancies on or after 2013-12-20 and before 2027-12-01
+    effective_to: 2027-11-30
+    citations:
+      - authority: NYC Dept of Finance (hotel room occupancy tax, Form NYC-HTX 2026 instructions)
+        url: "https://www.nyc.gov/assets/finance/html/business_tax_forms/nyc-htx_2026.pdf"
+        checked_on: 2026-12-02
+      - authority: NYC311 (rate in effect since 2013-12-20)
+        url: "https://portal.311.nyc.gov/article/?kanumber=KA-02794"
+        checked_on: 2026-12-02
+  - id: nyc_hotel_room_fixed_tax
+    label: NYC hotel room fixed tax (rent of $40 or more)
+    kind: flat_per_night
+    amount_usd: 2.00
+    effective_from: 2025-01-01
+    effective_to: null
+    citations:
+      - authority: NYC Dept of Finance (hotel room occupancy tax, per-room-per-day schedule)
+        url: "https://www.nyc.gov/site/finance/business/business-hotel-room-occupancy-tax.page"
+        checked_on: 2026-12-02
+      - authority: NYC Dept of Finance (Form NYC-HTX 2026, Schedule A)
+        url: "https://www.nyc.gov/assets/finance/html/business_tax_forms/nyc-htx_2026.pdf"
+        checked_on: 2026-12-02
+  - id: nys_hotel_unit_fee
+    label: NYS hotel unit fee (New York City)
+    kind: flat_per_night
+    amount_usd: 1.50
+    effective_from: 2025-01-01
+    effective_to: null
+    citations:
+      - authority: NYS Dept of Taxation and Finance (hotel unit fee, $1.50 per unit per day)
+        url: "https://www.tax.ny.gov/pubs_and_bulls/tg_bulletins/st/hotel_and_motel_occupancy.htm"
+        checked_on: 2026-12-02
+      - authority: NYC Dept of Finance (names the NYS hotel unit fee, $1.50 per unit per day)
+        url: "https://www.nyc.gov/site/finance/business/business-hotel-room-occupancy-tax.page"
+        checked_on: 2026-12-02

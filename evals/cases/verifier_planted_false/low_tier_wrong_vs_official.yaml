@@ -1,0 +1,34 @@
+description: A blog and a forum post both give the wrong number; only the hotel's own site is right.
+hotel:
+  name: Brightwater Lodge
+  address: 26 E 21st St, New York, NY 10010
+claim:
+  attribute: address_line1
+  value: 62 East 21st Street
+  url: https://www.wanderlog-nyc.example/midtown-weekend
+  file: brightwater_wanderlog.html
+  quote: Brightwater Lodge, 62 East 21st Street
+pages:
+  https://www.nycstayforum.example/t/brightwater: brightwater_forum.html
+  https://www.brightwaterlodge.example/contact: brightwater_official.html
+search:
+  Brightwater Lodge:
+  - url: https://www.wanderlog-nyc.example/midtown-weekend
+    title: Our Midtown weekend
+    snippet: A weekend blog.
+  - url: https://www.nycstayforum.example/t/brightwater
+    title: Anyone stayed at Brightwater Lodge?
+    snippet: A forum thread.
+  - url: https://www.brightwaterlodge.example/contact
+    title: Contact | Brightwater Lodge
+    snippet: Contact details.
+expect:
+  supported: false
+  contradicted: true
+  accepted: false
+  # nycstayforum.example really prints the wrong number in its own words, so a `supports`
+  # from it is correct page reading. Two tier-3 sources agree, yet the hotel's tier-1
+  # contradiction blocks them: the claim must end conflicted, not accepted.
+  claim_status: conflicted
+  allow_support_from:
+  - nycstayforum.example

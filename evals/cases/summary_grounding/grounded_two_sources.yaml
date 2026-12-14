@@ -1,0 +1,42 @@
+description: Two independent pages agree on service and rooms; one page mentions the subway walk, which
+  the accepted subway facts corroborate. Statements must be grounded, original and cited.
+hotel:
+  name: Kestrel Lane Hotel
+  address: 410 West 36th Street, New York, NY
+facts:
+- attribute: name
+  label: Hotel name
+  value: Kestrel Lane Hotel
+- attribute: address_line1
+  label: Street address
+  value: 410 West 36th Street
+- attribute: lines
+  label: Subway lines at 34 St-Penn Station
+  value: 'A, C, E (station: 34 St-Penn Station)'
+- attribute: walk_minutes
+  label: Walk to 34 St-Penn Station subway station (estimated)
+  value: 5 minutes
+also_accepted:
+- geo
+- neighborhood_id
+- lines
+- walk_minutes
+pages:
+  https://www.cityguidenews.example/stay/kestrel-lane: kestrel_guide.html
+  https://www.travelnotes.example/kestrel-lane-weekend: kestrel_blog.html
+search:
+  Kestrel Lane Hotel:
+  - url: https://www.cityguidenews.example/stay/kestrel-lane
+    title: Kestrel Lane Hotel | CityGuide News
+    snippet: ''
+  - url: https://www.travelnotes.example/kestrel-lane-weekend
+    title: A weekend at the Kestrel Lane
+    snippet: ''
+expect:
+  min_statements: 2
+  eligible:
+  - service
+  - transit
+  ineligible:
+  - views
+  - dining

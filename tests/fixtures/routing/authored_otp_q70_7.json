@@ -1,0 +1,41 @@
+{
+ "data": {
+  "plan": {
+   "itineraries": [
+    {
+     "duration": 3000,
+     "legs": [
+      {
+       "mode": "WALK",
+       "route": null
+      },
+      {
+       "mode": "BUS",
+       "route": {
+        "agency": {
+         "name": "MTA"
+        },
+        "longName": "Q70",
+        "shortName": "Q70"
+       }
+      },
+      {
+       "mode": "SUBWAY",
+       "route": {
+        "agency": {
+         "name": "MTA"
+        },
+        "longName": "7",
+        "shortName": "7"
+       }
+      },
+      {
+       "mode": "WALK",
+       "route": null
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

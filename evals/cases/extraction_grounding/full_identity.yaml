@@ -1,0 +1,18 @@
+description: A page that states all four identity fields.
+hotel:
+  name: Tamsin Row Hotel
+  address: 400 E 60th St, New York, NY 10022
+pages:
+  https://www.tamsinrow.example/: tamsin_official.html
+search:
+  Tamsin Row Hotel:
+  - url: https://www.tamsinrow.example/
+    title: Tamsin Row Hotel
+    snippet: Official site.
+expect:
+  claims:
+    name: Tamsin Row Hotel
+    address_line1: 400 East 60th Street
+    postal_code: '10022'
+    official_url: https://www.tamsinrow.example
+  not_found: []

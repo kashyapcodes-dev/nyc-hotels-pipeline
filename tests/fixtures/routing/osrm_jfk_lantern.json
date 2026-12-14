@@ -1,0 +1,40 @@
+{
+ "code": "Ok",
+ "routes": [
+  {
+   "distance": 29234.5,
+   "duration": 1791.5,
+   "legs": [
+    {
+     "distance": 29234.5,
+     "duration": 1791.5,
+     "steps": [],
+     "summary": "",
+     "weight": 1791.5
+    }
+   ],
+   "weight": 1791.5,
+   "weight_name": "routability"
+  }
+ ],
+ "waypoints": [
+  {
+   "distance": 28.88428148,
+   "hint": "FnIIgP___38eAAAAIgAAAIIAAABcAQAAW-PZQcKcP0A4p-hCqvWcQx4AAAAiAAAAggAAAFwBAACMAwAAzSqa-zIubAJ2K5r7UC1sAgQAzwMAAAAA",
+   "location": [
+    -73.782579,
+    40.644146
+   ],
+   "name": "Terminal 4 Departures"
+  },
+  {
+   "distance": 26.16753513,
+   "hint": "UhsEgP___38BAAAAHwAAACQAAAAFAAAABBz0P4S1NEJ6gb1Bcr_jQAEAAAAfAAAAJAAAAAUAAACMAwAAkCaX-zHzbQKgJ5f7wPJtAgQAzwEAAAAA",
+   "location": [
+    -73.980272,
+    40.760113
+   ],
+   "name": "6th Avenue"
+  }
+ ]
+}

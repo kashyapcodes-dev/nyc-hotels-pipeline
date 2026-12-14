@@ -1,0 +1,6 @@
+description: No geo claim at all; the hotel waits for review with the no-claim reason.
+drop: [geo]
+expect:
+  decision: queued_for_review
+  accepted: [name, address_line1, lines, neighborhood_id, official_url, walk_minutes]
+  failing: {geo: low_confidence}

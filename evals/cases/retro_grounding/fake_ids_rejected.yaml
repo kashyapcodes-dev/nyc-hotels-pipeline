@@ -1,0 +1,42 @@
+description: Findings that cite no signal, an invented signal, or a mix of real and invented ids
+  are dropped; only the one citing a computed signal survives, and its traces come from code.
+offline: true
+signals:
+- id: domain_override:fx:bad.example
+  kind: domain_override
+  subject: bad.example
+  metric: overridden_claims
+  value: 5
+  detail: 5 agent claims from this domain were overridden by human claims
+  trace_ids: [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+- id: field_class:fx:postal_code:agent_had_it
+  kind: field_class
+  subject: postal_code
+  metric: human_claims
+  value: 4
+  detail: 100% of 4 human claims on postal_code were agent_had_it
+forged:
+- category: source_tier
+  title: Lower the trust tier of bad.example
+  recommendation: Move bad.example down a tier in config/sources.yaml.
+  signal_ids: [domain_override:fx:bad.example]
+- category: prompt
+  title: Cites an invented signal
+  recommendation: Tighten the explorer prompt.
+  signal_ids: [domain_override:fx:made-up.example]
+- category: threshold
+  title: Cites nothing
+  recommendation: Raise the confidence threshold.
+  signal_ids: []
+- category: comparator
+  title: Mixes real and invented ids
+  recommendation: Loosen the postal_code comparator.
+  signal_ids: [field_class:fx:postal_code:agent_had_it, kpi:fx]
+expect:
+  kept: 1
+  rejected:
+    unknown_signal_id: 2
+    no_signal: 1
+  want:
+  - signal: domain_override:fx:bad.example
+    categories: [source_tier]
