@@ -6,8 +6,11 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from nychotels import settings as settings_module
+from nychotels.domain.base import StrictFrozenModel
 from nychotels.settings import (
     DEFAULT_DATABASE_URL,
+    FEATURE_SECTIONS,
     DbRole,
     MissingConfig,
     ModelRole,
@@ -22,7 +25,7 @@ from nychotels.settings import (
 
 def test_defaults_load() -> None:
     s = load_settings(environ={})
-    assert set(s.models) == set(ModelRole)
+    assert set(s.models) == set(ModelRole) - {ModelRole.CHAT}  # bound by the website
     assert s.models[ModelRole.JUDGE].model == "claude-sonnet-5-5"
     assert s.scoring.tier_confidence == {1: 0.92, 2: 0.85, 3: 0.75}
     assert s.budgets.run_usd == 10.0
@@ -182,15 +185,18 @@ def test_optional_feature_section(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         s.section("demo", Demo)
 
 
-def test_chat_role_in_both_profiles() -> None:
-    """Spec 19: `ModelRole.CHAT` is an optional feature role bound in the default and haiku
-    profiles; DATABASE_URL_CHAT is the app_chat login. The `[chat]` section belongs to the
-    website project."""
-    base = load_settings(environ={})
+def test_a_project_overlays_its_own_sections(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dependent project's files add to and override the package's, and its profile wins."""
+    monkeypatch.delenv("NYCHOTELS_CONFIG_DIR", raising=False)
+    (tmp_path / "settings.toml").write_text("[budgets]\nrun_usd = 1.5\n[demo]\nlimit = 3\n")
+    (tmp_path / "settings.haiku.toml").write_text("[budgets]\nrun_usd = 0.5\n")
+    monkeypatch.setattr(settings_module, "DEFAULT_CONFIG_DIR", tmp_path)
+    monkeypatch.setattr(
+        settings_module, "FEATURE_SECTIONS", {**FEATURE_SECTIONS, "demo": StrictFrozenModel}
+    )
+    assert load_settings(environ={}).budgets.run_usd == 1.5
     haiku = load_settings(environ={"NYCHOTELS_PROFILE": "haiku"})
-    assert base.model_settings(ModelRole.CHAT).model == "claude-sonnet-5-5"
-    assert haiku.model_settings(ModelRole.CHAT).model == "claude-haiku-5-5"
-    with pytest.raises(MissingConfig):
-        base.runtime.db_url(DbRole.CHAT)
-    with_chat = load_settings(environ={"DATABASE_URL_CHAT": "c"})
-    assert with_chat.runtime.db_url(DbRole.CHAT) == "c"
+    assert haiku.budgets.run_usd == 0.5
+    assert haiku.model_settings(ModelRole.JUDGE).model == "claude-haiku-5-5"

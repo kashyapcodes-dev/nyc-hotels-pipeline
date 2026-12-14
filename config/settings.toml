@@ -72,13 +72,6 @@ model = "claude-sonnet-5-5"
 effort = "medium"
 max_tokens = 16000
 
-# Chat advisor (spec 19): an optional feature role. The haiku profile binds claude-haiku-5-5 for
-# spec 20's comparison.
-[models.chat]
-model = "claude-sonnet-5-5"
-effort = "medium"
-max_tokens = 4000
-
 # Retro agent (spec 22): findings from batch signals. No tools, no web text.
 [models.retro]
 model = "claude-sonnet-5-5"

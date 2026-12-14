@@ -1,5 +1,8 @@
 """Settings loader: config/settings.toml + config/*.yaml -> frozen pydantic models.
 
+A project that depends on this package keeps only its own sections in its `config/`; they
+overlay the package's files.
+
 Precedence: file values, then the profile file `config/settings.<name>.toml` named by
 `NYCHOTELS_PROFILE` (merged key by key), then `NYCHOTELS__<SECTION>__<KEY>` env overrides (values
 parsed as TOML scalars), plus the named env vars for connections and URLs. Secrets
@@ -435,20 +438,35 @@ def load_env_file(path: Path | None = None) -> None:
         os.environ.setdefault(key, value)
 
 
+def _config_layers() -> list[Path]:
+    """The package's config directory, then the home's when a consuming project has its own."""
+    return list(dict.fromkeys([PACKAGE_ROOT / "config", DEFAULT_CONFIG_DIR]))
+
+
+def _read_layers(dirs: list[Path], name: str) -> dict[str, Any]:
+    """File `name` of each directory that has it, merged in order; at least one must have it."""
+    found = [d / name for d in dirs if (d / name).is_file()]
+    data: dict[str, Any] = {}
+    for path in found or [dirs[-1] / name]:  # none: let `open` raise for the home's file
+        with path.open("rb") as f:
+            _merge(data, tomllib.load(f))
+    return data
+
+
 def load_settings(
     config_dir: Path | None = None, environ: Mapping[str, str] | None = None
 ) -> Settings:
-    config_dir = config_dir or Path(os.environ.get("NYCHOTELS_CONFIG_DIR", DEFAULT_CONFIG_DIR))
+    named = config_dir or os.environ.get("NYCHOTELS_CONFIG_DIR")
+    # a named directory is used alone; else the home's files overlay the package's
+    dirs = [Path(named)] if named else _config_layers()
     environ = {**(os.environ if environ is None else environ)}
     for alias, var in _ENV_ALIASES.items():
         if not environ.get(var) and environ.get(alias):
             environ[var] = environ[alias]
-    with (config_dir / "settings.toml").open("rb") as f:
-        data: dict[str, Any] = tomllib.load(f)
+    data = _read_layers(dirs, "settings.toml")
     profile = environ.get(PROFILE_VAR) or None
     if profile is not None:
-        with (config_dir / f"settings.{profile}.toml").open("rb") as f:
-            _merge(data, tomllib.load(f))
+        _merge(data, _read_layers(dirs, f"settings.{profile}.toml"))
     _apply_overrides(data, environ)
     env = {field: environ[var] for var, field in _NAMED_ENV.items() if environ.get(var)}
     db_urls = {DbRole.OWNER.value: DEFAULT_DATABASE_URL} | {

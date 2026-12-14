@@ -29,7 +29,8 @@ The design is in [docs/plan/00-architecture.md](docs/plan/00-architecture.md); i
 the website and chatbot that consume the data.
 
 A project that depends on the package sets `NYCHOTELS_HOME` to its own root before importing it,
-so that its dotenv file, settings, `var/` and eval results live there.
+so that its dotenv file, settings, `var/` and eval results live there. Its `config/` holds only
+its own settings sections, which are overlaid on this repository's.
 
 ## Quickstart
 

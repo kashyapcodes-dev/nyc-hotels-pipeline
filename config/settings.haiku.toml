@@ -66,11 +66,6 @@ model = "claude-haiku-5-5"
 effort = "medium"
 server_fallback = false
 
-[models.chat]
-model = "claude-haiku-5-5"
-effort = "medium"
-server_fallback = false
-
 [models.retro]
 model = "claude-haiku-5-5"
 effort = "medium"
