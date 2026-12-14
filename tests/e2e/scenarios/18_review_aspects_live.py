@@ -9,7 +9,7 @@ is aged 181 days in SQL and the run repeats.
 
 Asserts: every hotel still published; every stored quote literally in its snapshot (code check);
 no `review_aspects` row with fewer than two sources or inconsistent counts; the second pass only
-adds (old rows intact); no stored text on any built page; no snapshot of a guest-review platform.
+adds (old rows intact); no snapshot of a guest-review platform.
 Setup problems FAIL (never skip). The report goes to `E2ERun.sections` (so `var/e2e/report.md`)
 and `var/e2e/18_review_aspects_live.md`: counts, never text.
 """
@@ -21,12 +21,10 @@ from pathlib import Path
 
 import pytest
 from e2e.recording import Recorded, scenario_db
-from e2e.scenario_registry import E2E_DIR, N_HOTELS, E2ERun, scenario, web_url
+from e2e.scenario_registry import E2E_DIR, N_HOTELS, E2ERun, scenario
 from pass_skips import skip_passes
 from sqlalchemy import Engine, text
-from typer.testing import CliRunner
 
-from nychotels.cli import app
 from nychotels.domain.text import quote_in_text
 from nychotels.pipeline.orchestrator import RunOptions
 from nychotels.settings import Settings, load_settings, load_sources
@@ -57,7 +55,7 @@ def test_review_aspects_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e2
 
 
 def _body(rec: Recorded, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, e2e: E2ERun) -> None:
-    engine, url = rec.engine, rec.url
+    engine, _url = rec.engine, rec.url
     started = datetime.now(UTC)
 
     with engine.connect() as c:
@@ -175,21 +173,6 @@ def _body(rec: Recorded, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, e2e: E
     assert len(after) >= len(before)
     for domain in fetched:
         assert not any(domain == p or domain.endswith(f".{p}") for p in platforms), domain
-
-    site_dir = tmp_path / "dist"
-    monkeypatch.setenv(
-        "DATABASE_URL_WEB",
-        web_url(url, "SELECT theme FROM content.v_published_review_aspects LIMIT 1"),
-    )
-    built = CliRunner().invoke(app, ["site", "build", "--out", str(site_dir)])
-    assert built.exit_code == 0, built.output
-    all_text = "".join(p.read_text(errors="ignore") for p in site_dir.rglob("*") if p.is_file())
-    leaks = sum(
-        1
-        for _sid, para, quote in stored
-        if len(quote) >= 25 and (quote in all_text or para in all_text)
-    )
-    assert leaks == 0, f"{leaks} stored text(s) appear on built pages"  # counts only: no text
 
     cost = e2e.cost_usd
     shown = sum(r.shown for r in per_hotel)

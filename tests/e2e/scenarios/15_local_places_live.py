@@ -3,11 +3,11 @@ data for the 20 seed hotels, in a throwaway copy of the development database.
 
 `hotels sources refresh-places` downloads the datasets (snapshots under `var/`), then
 `hotels run --places-only` works the `places` role on every published hotel (no other role, no
-model; the API keys are removed from the environment) and the site is built.
+model; the API keys are removed from the environment).
 
 Asserts: no hotel leaves `published`; every shown place has an ACCEPTED `walk_minutes` claim of
-10 or less and per-kind caps hold; every restaurant with a grade shows grade A; no excerpt on
-built pages. Counts per hotel and category (found, matched, shown, single_source, osm_only) go
+10 or less and per-kind caps hold; every restaurant with a grade shows grade A (site checks live
+in the website repo). Counts per hotel and category (found, matched, shown, single_source, osm_only) go
 to `var/e2e/report.md` and `var/e2e/15_local_places_live.md`.
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 from conftest import db_url_for_tests
-from e2e.scenario_registry import E2E_DIR, E2ERun, scenario, web_url
+from e2e.scenario_registry import E2E_DIR, E2ERun, scenario
 from sqlalchemy import create_engine, text
 from typer.testing import CliRunner
 
@@ -72,11 +72,6 @@ def test_local_places_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e2e:
     assert "places: run hotels sources refresh-places" not in ran.output, ran.output  # not skipped
     assert "places pass:" in ran.output, ran.output
 
-    site_dir = tmp_path / "dist"
-    monkeypatch.setenv("DATABASE_URL_WEB", web_url(url))
-    built = runner.invoke(app, ["site", "build", "--out", str(site_dir)])
-    assert built.exit_code == 0, built.output
-
     cfg = load_places()
     with engine.connect() as c:
         after = dict(c.execute(text("SELECT slug, status::text FROM core.hotels")).all())
@@ -105,14 +100,6 @@ def test_local_places_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e2e:
                 " AND r.status = 'succeeded' ORDER BY h.slug, r.started_at"
             )
         ).all()
-        excerpts = list(
-            c.execute(
-                text(
-                    "SELECT evidence_excerpt FROM evidence.claims WHERE entity_type = 'nearby_place'"
-                    " AND length(evidence_excerpt) >= 25"
-                )
-            ).scalars()
-        )
     demoted = sorted(s for s in published_before if after.get(s) != "published")
     assert not demoted, demoted  # optional fields never move a hotel's status
     assert all(r.walk_minutes <= cfg.window_minutes for r in shown)
@@ -124,9 +111,6 @@ def test_local_places_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e2e:
         if kind in caps:
             assert n <= caps[kind], (slug, kind, n)
     assert all(r.inspection_grade in (None, "A") for r in shown if r.kind == "restaurant")
-    pages = "".join(p.read_text(errors="ignore") for p in site_dir.rglob("*.html"))
-    assert not [x for x in excerpts if x in pages]
-
     by_hotel = dict(counts)  # the latest places run per hotel
     fields = ("found", "matched", "shown", "single_source", "osm_only")
     table = [

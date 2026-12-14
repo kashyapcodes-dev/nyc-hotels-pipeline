@@ -7,7 +7,7 @@ removed from the environment: nothing here can call a model), then asserts: ever
 hotel has transit jfk/lga, the EWR text-only transit row and car x3; values are positive
 integers; the rows' geo equals the hotel's ACCEPTED `geo` claim; the reference departure is a
 Mon-Thu 10:00 local inside every feed's calendar range; feed_versions is populated; no claim,
-status or task changed; the site renders the sections. Sanity bounds (JFK transit 30-100, LGA
+status or task changed (the site sections are checked in the website repo). Sanity bounds (JFK transit 30-100, LGA
 car 10-45, EWR car 25-70, LGA transit 25-100, JFK car 20-80 min) flag outliers in
 `var/e2e/report.md` and `var/e2e/16_airport_access_live.md`; they never fail the scenario.
 """
@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 from conftest import db_url_for_tests
-from e2e.scenario_registry import E2E_DIR, E2ERun, scenario, web_url
+from e2e.scenario_registry import E2E_DIR, E2ERun, scenario
 from sqlalchemy import create_engine, text
 from typer.testing import CliRunner
 
@@ -168,15 +168,6 @@ def test_airport_access_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e2
             for name, f in feeds["feeds"].items():
                 assert f["start"] <= day <= f["end"], (slug, name, day)
     assert snapshot() == before  # no status, claim, task or run changed
-
-    web_url_ = web_url(url, "SELECT 1 FROM content.v_hotel_airport_access LIMIT 1")
-    monkeypatch.setenv("DATABASE_URL_WEB", web_url_)
-    site_dir = tmp_path / "dist"
-    built = CliRunner().invoke(app, ["site", "build", "--out", str(site_dir)])
-    assert built.exit_code == 0, built.output
-    for _hid, slug, _lat, _lng in published:  # only published hotels have pages
-        page = (site_dir / "hotels" / slug / "index.html").read_text(encoding="utf-8")
-        assert "Getting here" in page and "(est.)" in page and EWR_TRANSIT_TEXT in page, slug
 
     # report: per airport/mode stats and outliers (flagged, never failed)
     stats: list[str] = []

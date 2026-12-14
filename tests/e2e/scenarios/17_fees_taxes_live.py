@@ -10,34 +10,28 @@ unrelated can spend (the run budget is also capped at the scenario's estimate).
 
 Asserts: every hotel is still published; every accepted fee claim parses with its value model
 and its projected columns equal it; every accepted `none` has a quote that itself says no such
-fee exists; no excerpt text on built pages; the tax lines on every page match the committed
-config for the build date. Setup problems FAIL (never skip). A report goes to the runner's
+fee exists (site checks live in the website repo). Setup problems FAIL (never skip). A report goes to the runner's
 report (`E2ERun.sections`) and to `var/e2e/17_fees_taxes_live.md`.
 """
 
 from __future__ import annotations
 
-import html
 from collections import Counter
-from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from e2e.recording import Recorded, scenario_db
-from e2e.scenario_registry import E2E_DIR, N_HOTELS, E2ERun, scenario, web_url
+from e2e.scenario_registry import E2E_DIR, N_HOTELS, E2ERun, scenario
 from pass_skips import skip_passes
 from sqlalchemy import Engine, text
-from typer.testing import CliRunner
 
-from nychotels.cli import app
 from nychotels.domain.fees import none_phrase
 from nychotels.domain.fields import get_field
 from nychotels.domain.models import AgentRole, EntityType
-from nychotels.domain.taxes import effective_rules
 from nychotels.pipeline.orchestrator import RunOptions
 from nychotels.pipeline.taskqueue import refresh as enqueue_refresh
-from nychotels.settings import load_settings, load_tax_rules
+from nychotels.settings import load_settings
 from nychotels.store.hotel_repo import HotelRepo
 
 FEES = ("mandatory_fee", "pet_fee")
@@ -58,7 +52,7 @@ def test_fees_taxes_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e2e: E
 
 
 def _body(rec: Recorded, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, e2e: E2ERun) -> None:
-    engine, url = rec.engine, rec.url
+    engine, _url = rec.engine, rec.url
 
     with engine.connect() as c:
         slugs = list(
@@ -138,24 +132,6 @@ def _body(rec: Recorded, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, e2e: E
         assert (projected[slug].mk is not None) == ("mandatory_fee" in have), slug
         assert (projected[slug].pk is not None) == ("pet_fee" in have), slug
 
-    site_dir = tmp_path / "dist"
-    monkeypatch.setenv(
-        "DATABASE_URL_WEB",
-        web_url(url, "SELECT mandatory_fee_kind FROM content.v_published_hotels LIMIT 1"),
-    )
-    built = CliRunner().invoke(app, ["site", "build", "--out", str(site_dir)])
-    assert built.exit_code == 0, built.output
-    pages = {s: (site_dir / "hotels" / s / "index.html").read_text(encoding="utf-8") for s in slugs}
-    all_text = "".join(p.read_text(errors="ignore") for p in site_dir.rglob("*") if p.is_file())
-    for r in claims:  # no excerpt text on any page
-        for line in (ln.strip() for ln in r.excerpt.splitlines()):
-            assert len(line) < 25 or html.escape(line) not in all_text, (r.slug, r.attribute)
-    expected = [f"{t.label}: {t.display}" for t in effective_rules(load_tax_rules(), date.today())]
-    assert expected, "no tax rule is in force today: tax_rules.yaml needs a new row"
-    for slug, page in pages.items():
-        for line in expected:
-            assert html.escape(line) in page, (slug, line)
-
     gathered = Counter(r.attribute for r in claims)
     got = Counter(r.attribute for r in accepted)
     nones = sum(
@@ -176,7 +152,6 @@ def _body(rec: Recorded, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, e2e: E
         ),
         "",
         f"accepted `none`: {nones}; rejected unsupported shapes: {shapes}",
-        f"tax lines on every page ({date.today()}): {len(expected)}",
     ]
     e2e.sections.append("\n".join(block))
     REPORT.parent.mkdir(parents=True, exist_ok=True)

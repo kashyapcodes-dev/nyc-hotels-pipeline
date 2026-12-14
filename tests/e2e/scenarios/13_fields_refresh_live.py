@@ -5,11 +5,10 @@ the frozen development database (`tests/e2e/recording.py`).
 `hotels run --hotel <slug>` on the first 3 published seed hotels (details only: the room,
 aspects, summary and places passes are off; optional-field rule: no status change), then
 `hotels refresh --force-expire room_count,check_in_time --hotel <slug>` on those of them with an
-accepted value, and the site is built.
+accepted value.
 
 Asserts: every hotel is still published unless refresh legitimately failed it; accepted
-details values parse with their value models; no excerpt on built pages (an excerpt that is
-exactly the hotel's published name is not page prose). A report (fields found per attribute,
+details values parse with their value models (site checks live in the website repo). A report (fields found per attribute,
 accept rate, refresh outcomes, cost) goes to `var/e2e/`.
 """
 
@@ -20,12 +19,10 @@ from pathlib import Path
 
 import pytest
 from e2e.recording import model, scenario_db
-from e2e.scenario_registry import E2E_DIR, N_HOTELS, E2ERun, scenario, web_url
+from e2e.scenario_registry import E2E_DIR, N_HOTELS, E2ERun, scenario
 from pass_skips import skip_passes
 from sqlalchemy import text
-from typer.testing import CliRunner
 
-from nychotels.cli import app
 from nychotels.domain.fields import get_field
 from nychotels.domain.models import EntityType
 from nychotels.pipeline import refresh as refresh_mod
@@ -109,11 +106,6 @@ def test_fields_refresh_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e2
                 for h in out.hotels
             ]
 
-        site_dir = tmp_path / "dist"
-        monkeypatch.setenv("DATABASE_URL_WEB", web_url(rec.url))
-        built = CliRunner().invoke(app, ["site", "build", "--out", str(site_dir)])
-        assert built.exit_code == 0, built.output
-
         with engine.connect() as c:
             e2e.charge_runs(
                 c,
@@ -127,21 +119,8 @@ def test_fields_refresh_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e2
                 ),
             )
             after = dict(c.execute(text("SELECT slug, status::text FROM core.hotels")).all())
-            excerpts = list(
-                c.execute(
-                    text(
-                        "SELECT c.evidence_excerpt FROM evidence.claims c"
-                        " JOIN core.hotels h ON h.id = c.hotel_id"
-                        " WHERE c.attribute = ANY(:a) AND length(c.evidence_excerpt) >= 25"
-                        " AND c.evidence_excerpt <> h.name"  # the published name is not prose
-                    ),
-                    {"a": list(DETAILS)},
-                ).scalars()
-            )
     demoted = sorted(s for s in published_before if after.get(s) != "published")
     assert set(demoted) <= set(targets), demoted  # only refresh may legitimately demote
-    pages = "".join(p.read_text(errors="ignore") for p in site_dir.rglob("*.html"))
-    assert not [x for x in excerpts if x in pages]
 
     lines = [
         "# Spec 13 live: details + forced refresh",

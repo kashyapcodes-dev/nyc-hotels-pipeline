@@ -3,11 +3,11 @@ within the spec's $10 cap with the eval recordings): the room agent on 3 publish
 in a throwaway copy of the frozen development database (`tests/e2e/recording.py`).
 
 `hotels run --hotel <slug>` works the `room` role on each (the aspects, summary and places
-passes are off; optional-field rule: no status change), and the site is built.
+passes are off; optional-field rule: no status change).
 
 Asserts: no hotel leaves `published`; every stored room value parses with its value model;
 every `verified` room type has an accepted name and size; no room claim rests on a page off the
-hotel's own site; no excerpt on built pages. A report (room types per hotel, verified count,
+hotel's own site (site checks live in the website repo). A report (room types per hotel, verified count,
 fields found, cost) goes to `var/e2e/`.
 """
 
@@ -18,13 +18,11 @@ from pathlib import Path
 
 import pytest
 from e2e.recording import Recorded, scenario_db
-from e2e.scenario_registry import E2E_DIR, N_HOTELS, E2ERun, recording, scenario, web_url
+from e2e.scenario_registry import E2E_DIR, N_HOTELS, E2ERun, recording, scenario
 from pass_skips import skip_passes
 from sqlalchemy import text
-from typer.testing import CliRunner
 
 from evals.spend import Ledger
-from nychotels.cli import app
 from nychotels.domain.fields import get_field
 from nychotels.domain.models import EntityType
 from nychotels.pipeline.orchestrator import RunOptions
@@ -61,11 +59,6 @@ def _body(rec: Recorded, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, e2e: E
     for slug in picked:  # scoped: never a run over the whole copy
         summary = rec.run(f"run-{slug}", RunOptions(hotel=slug))
         assert not summary.failed, summary.failed
-
-    site_dir = tmp_path / "dist"
-    monkeypatch.setenv("DATABASE_URL_WEB", web_url(rec.url))
-    built = CliRunner().invoke(app, ["site", "build", "--out", str(site_dir)])
-    assert built.exit_code == 0, built.output
 
     with engine.connect() as c:
         e2e.charge_runs(
@@ -109,17 +102,6 @@ def _body(rec: Recorded, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, e2e: E
                 )
             ).scalars()
         )
-        excerpts = list(
-            c.execute(
-                text(
-                    "SELECT c.evidence_excerpt FROM evidence.claims c"
-                    " JOIN core.hotels h ON h.id = c.hotel_id"
-                    " WHERE (c.entity_type = 'room_type' OR c.attribute = 'last_renovation_year')"
-                    " AND length(c.evidence_excerpt) >= 25"
-                    " AND c.evidence_excerpt <> h.name"  # the published name is not prose
-                )
-            ).scalars()
-        )
     demoted = sorted(s for s in published_before if after.get(s) != "published")
     assert not demoted, demoted  # room facts never move a hotel's status
     for row in accepted:  # every accepted value parses with its value model
@@ -131,8 +113,6 @@ def _body(rec: Recorded, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, e2e: E
         if r.status == "verified":
             assert {"name", "sq_ft"} <= by_room.get(r.id, set()), r.name
     assert off_site == 0, "room claims rest on tier-1 official pages only"
-    pages = "".join(p.read_text(errors="ignore") for p in site_dir.rglob("*.html"))
-    assert not [x for x in excerpts if x in pages]
 
     verified = [r for r in rooms if r.status == "verified"]
     per_hotel = Counter(r.slug for r in rooms)
