@@ -7,7 +7,11 @@ __pycache__/
 .ruff_cache/
 .DS_Store
 .idea/
-data/
+data/*
+# Reference data is downloaded at setup (data/reference/vendor.py); the hand-made AirTrain
+# feed has no download source, so it is committed.
+!data/reference/
+data/reference/*
 # Kaggle bulk-import batches (spec 11): never committed. Explicit because tracked data/seed
 # files were force-added, so `data/` alone is not the rule that keeps these out.
 data/seed/kaggle/
