@@ -2,6 +2,7 @@
 
 bootstrap:
 	uv sync
+	uv run python -I data/reference/vendor.py
 
 db-up:
 	docker compose up -d --wait db

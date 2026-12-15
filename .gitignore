@@ -12,8 +12,12 @@ data/*
 # feed has no download source, so it is committed.
 !data/reference/
 data/reference/*
-# Kaggle bulk-import batches (spec 11): never committed. Explicit because tracked data/seed
-# files were force-added, so `data/` alone is not the rule that keeps these out.
+# The hand-written seed list is committed.
+!data/seed/
+data/seed/*
+!data/seed/hotels_20.yaml
+# Kaggle bulk-import batches (spec 11): never committed. Explicit, so that loosening the
+# rules above cannot let them in.
 data/seed/kaggle/
 data/kaggle_hotel_data.csv
 
