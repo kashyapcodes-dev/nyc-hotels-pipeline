@@ -16,6 +16,10 @@ from pathlib import Path
 _CHECKOUT = Path(__file__).resolve().parents[2]
 # In a checkout `config/`, `db/` and `data/` sit at the repository root; an installed wheel
 # carries them under `nychotels/_root/` (hatch force-include in pyproject.toml).
-PACKAGE_ROOT = _CHECKOUT if (_CHECKOUT / "config").is_dir() else Path(__file__).resolve().parent / "_root"
+PACKAGE_ROOT = (
+    _CHECKOUT if (_CHECKOUT / "config").is_dir() else Path(__file__).resolve().parent / "_root"
+)
 PROJECT_ROOT = Path(os.environ.get("NYCHOTELS_HOME") or PACKAGE_ROOT).resolve()
+# Downloaded agency data (data/reference/vendor.py); lives in the running project, not the wheel.
+REFERENCE_DIR = PROJECT_ROOT / "data" / "reference"
 REPO_ROOT = PROJECT_ROOT  # same directory; both names are in use

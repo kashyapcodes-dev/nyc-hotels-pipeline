@@ -19,12 +19,12 @@ from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 from sqlalchemy import Connection
 
-from nychotels.paths import PACKAGE_ROOT
+from nychotels.paths import REFERENCE_DIR
 from nychotels.settings import NeighborhoodConfig, load_neighborhoods
 from nychotels.sources.snapshots import Snapshot, SnapshotStore
 from nychotels.store.catalog_repo import NeighborhoodRepo
 
-NTA_FILE = PACKAGE_ROOT / "data" / "reference" / "nta" / "nta2020_manhattan.geojson"
+NTA_FILE = REFERENCE_DIR / "nta" / "nta2020_manhattan.geojson"
 NTA_URL = "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson#boroname=Manhattan"
 # Manhattan NTAs deliberately in no group (parks / islands without hotels; spec 11).
 EXCLUDED_NTAS = frozenset({"Randall's Island", "Highbridge Park", "Inwood Hill Park"})

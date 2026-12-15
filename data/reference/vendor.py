@@ -1,6 +1,6 @@
 """Download the agency reference files from their publishers (see SOURCE.md).
 
-Usage: uv run python -I data/reference/vendor.py
+Usage: uv run python -I data/reference/vendor.py [OUT_DIR]
 
 Run at setup; the files are not committed. Writes next to this script, and only after every
 download has succeeded.
@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import json
 import shutil
+import sys
 import tempfile
 import zipfile
 from collections import Counter, defaultdict
@@ -18,7 +19,8 @@ from pathlib import Path
 
 import httpx  # brings its own CA bundle; the stdlib's depends on the machine's
 
-HERE = Path(__file__).resolve().parent
+# Output directory: argv[1], else next to this script (a checkout).
+HERE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent
 STATIONS_URL = "https://data.ny.gov/api/views/39hk-dx4f/rows.csv?accessType=DOWNLOAD"
 GTFS_URL = "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip"
 NTA_URL = "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson"
