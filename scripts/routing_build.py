@@ -142,6 +142,9 @@ def main() -> int:
         else:
             assert spec.path
             src = ROOT / spec.path
+            if not src.is_dir():  # not distributed (DATA.md): the graph then has no such feed
+                say(f"skipping {spec.name}: {spec.path} not found (see DATA.md)")
+                continue
             zip_dir(src, target)
             files = read_gtfs(src)
             meta = {"sha256": sha256(target), "size": target.stat().st_size, "path": spec.path}

@@ -8,8 +8,8 @@ __pycache__/
 .DS_Store
 .idea/
 data/*
-# Reference data is downloaded at setup (data/reference/vendor.py); the hand-made AirTrain
-# feed has no download source, so it is committed.
+# Reference data is downloaded at setup (data/reference/vendor.py). The AirTrain JFK feed is
+# not distributed: see DATA.md.
 !data/reference/
 data/reference/*
 # The hand-written seed list is committed.

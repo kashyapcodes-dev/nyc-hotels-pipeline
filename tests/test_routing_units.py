@@ -214,11 +214,17 @@ def test_graph_refuses_forbidden_agencies_inside_a_feed() -> None:
         feeds.check_no_forbidden(["x-gtfs.zip"], {"x": ["Port Authority Trans-Hudson"]})
 
 
+AIRTRAIN = ROOT / "data/reference/airtrain_jfk"
+# The AirTrain list is not distributed (DATA.md): its tests run only where it was compiled.
+needs_airtrain = pytest.mark.skipif(not AIRTRAIN.is_dir(), reason="AirTrain list not compiled")
+
+
 def test_graph_accepts_the_configured_feeds() -> None:
     cfg = load_routing()
     feeds.check_no_forbidden([f.name for f in cfg.feeds])
-    airtrain = feeds.read_gtfs(ROOT / "data/reference/airtrain_jfk")
-    feeds.check_no_forbidden(["airtrain_jfk"], {"airtrain_jfk": feeds.agency_names(airtrain)})
+    if AIRTRAIN.is_dir():
+        airtrain = feeds.read_gtfs(AIRTRAIN)
+        feeds.check_no_forbidden(["airtrain_jfk"], {"airtrain_jfk": feeds.agency_names(airtrain)})
 
 
 # --------------------------------------------------------------------------- AirTrain GTFS
@@ -226,8 +232,9 @@ def _table(files: dict[str, str], name: str) -> list[dict[str, str]]:
     return feeds._rows(files[name])  # pyright: ignore[reportPrivateUsage]
 
 
+@needs_airtrain
 def test_airtrain_gtfs_parses_and_covers_the_reference_date() -> None:
-    files = feeds.read_gtfs(ROOT / "data/reference/airtrain_jfk")
+    files = feeds.read_gtfs(AIRTRAIN)
     for required in (
         "agency.txt",
         "stops.txt",
@@ -246,8 +253,9 @@ def test_airtrain_gtfs_parses_and_covers_the_reference_date() -> None:
     assert "jfkairport.com" in info["feed_publisher_url"] and info["feed_version"]
 
 
+@needs_airtrain
 def test_airtrain_gtfs_has_no_undefined_stop_and_serves_every_terminal() -> None:
-    files = feeds.read_gtfs(ROOT / "data/reference/airtrain_jfk")
+    files = feeds.read_gtfs(AIRTRAIN)
     stops = {r["stop_id"]: r["stop_name"] for r in _table(files, "stops.txt")}
     used = {r["stop_id"] for r in _table(files, "stop_times.txt")}
     assert used <= set(stops), used - set(stops)

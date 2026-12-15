@@ -37,7 +37,8 @@ its own settings sections, which are overlaid on this repository's.
 Needs Docker and [uv](https://docs.astral.sh/uv/); Python 3.13.
 
 ```sh
-make bootstrap                  # uv sync, then download the reference data (see DATA.md)
+make bootstrap                  # uv sync, then download the reference data (see DATA.md;
+                                # the JFK AirTrain list is not included: DATA.md says where to get it)
 make db-up                      # Postgres 16 on localhost:5433
 uv run hotels db init
 uv run hotels seed load data/seed/hotels_20.yaml --batch demo
