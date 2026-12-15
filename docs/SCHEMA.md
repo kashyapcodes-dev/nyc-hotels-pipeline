@@ -12,8 +12,7 @@ This document is the **target design**. The MVP builds only part of it; [`plan/0
 | `evidence` | field_policies, sources, snapshots, claims, verifications | — |
 | `private` | observations (spec 18) | raw_reviews and review_cursors dropped: no guest reviews (spec 18) |
 | `pipeline` | pipeline_runs, tasks, agent_runs, review_queue, onboarding_decisions, research_hints (spec 07, migration) | — |
-| `content` | hotel_summaries, summary_statements, statement_citations, review_aspects (spec 18), view `v_chat_search` (spec 19) | — |
-| `chat` | conversations, messages, message_citations, shortlist_items (spec 19), guardrail_events, rate_limit_windows (spec 20) | — |
+| `content` | hotel_summaries, summary_statements, statement_citations, review_aspects (spec 18), view `v_chat_search` (read by the website's chat) | — |
 | `ops` | — | views (18), eval tables (15), retro_findings (19) |
 
 | Agent | In MVP | Later (spec) |
@@ -24,7 +23,6 @@ This document is the **target design**. The MVP builds only part of it; [`plan/0
 | Verification | yes, claim-aware, code sets verdict | — |
 | Summarization | accepted claims + stored editorial observations (spec 18) | — |
 | Room / Review | editorial pages, no guest reviews (14, 18) | — |
-| Chatbot | backend API (19) and guardrails (20), no UI | UI (21) |
 | Retro / Pricing | — | 19 / 21 |
 
 The sections below describe the full target design. `db/schema.sql` was trimmed to the MVP in spec 01; where they differ, the SQL and the architecture doc win.
@@ -57,8 +55,7 @@ Postgres enforces this, not convention:
 | `evidence` | field_policies, sources, snapshots, **claims**, **verifications** | Provenance and verification |
 | `private` | observations (spec 18) | Editorial observations: private paraphrase and quote per page (input only; never granted to `app_web`) |
 | `pipeline` | pipeline_runs, **tasks**, **agent_runs**, review_queue, onboarding_decisions, research_hints | Orchestration, run telemetry, HITL, audit |
-| `content` | review_aspects, hotel_summaries, summary_statements, statement_citations; view `v_chat_search` | Original output: summaries with per-statement citations; chat full-text corpus |
-| `chat` | conversations, messages, message_citations, shortlist_items | Chatbot state, cost metering, grounding audit, guardrail events and rate-limit windows (spec 20) |
+| `content` | review_aspects, hotel_summaries, summary_statements, statement_citations; view `v_chat_search` | Original output: summaries with per-statement citations; full-text corpus the website's chat reads |
 | `ops` | eval_cases, eval_runs, eval_results, retro_findings; views `v_batch_kpis`, `v_field_interventions`, `v_domain_corrections` (spec 12); `v_batch_spend`, `v_dash_funnel`, `v_dash_batch_kpis`, `v_dash_verification_rates`, `v_dash_cost`, `v_dash_latency` (spec 23, aggregate only, `app_pipeline` SELECT) | Evals in CI, retro agent output, audit KPIs |
 | `audit` | claim_events, review_views, review_events | Append-only audit trail (spec 12): claim status changes (trigger), review views and actions |
 
@@ -120,7 +117,6 @@ Each agent starts with fresh context: its only input is a `tasks.payload`. The o
 | Gate *(deterministic code, not an LLM)* | `v_queue_gate`, `v_queue_reverify` | `claims`, `verifications`, `sources`, `field_policies` | claim status, domain columns, `hotels.status`, `onboarding_decisions`, `review_queue` |
 | Summarization (migration 002 refines the view: a finished summarizer run newer than the latest accepted claim suppresses a hotel that produced no summary) | `v_queue_summary` | accepted claims, `private.observations` (spec 18; replaces the in-memory scout) | `hotel_summaries`, `summary_statements`, `statement_citations` |
 | Retro *(spec 22: `hotels retro run --batch B`, tool-less, no web)* | owner, after a batch | structured signals only: `audit.review_events` (no `note`), `ops.v_batch_kpis`, `pipeline.tasks`, `pipeline.agent_runs` (no `error`), `evals/results/latest.json`; per-domain counts via claim and source domain | `ops.retro_findings`, one `agent_runs` row (role `retro`, `hotel_id` null) |
-| Chatbot (spec 19) | user | published views, `v_chat_search` (as `app_chat`) | `chat` tables |
 
 Every row an agent writes carries `agent_run_id`; every `agent_runs` row carries `trace_id`/`span_id` (OTel). Full prompts and tool I/O live in the tracing backend, joined on `trace_id`; Postgres holds tokens, cost, latency and status for dashboards.
 
@@ -143,18 +139,6 @@ Nightly rates change over time, so they aren't claims. `core.rate_observations` 
 `all_in = (base + mandatory per-night fees) × (1 + Σ percent taxes) + Σ flat per-night taxes`
 
 Fees come from verified `hotel_fees`; taxes come from `core.tax_rules` (dated, so rate changes keep history).
-
-## Chatbot
-
-Spec 19 (backend), spec 20 (guardrails), the UI is spec 21.
-
-- Retrieval: no embeddings. Typed filters over the published views plus Postgres full-text (`websearch_to_tsquery`, `ts_rank`) over `content.v_chat_search`: published summary `body_md` rows and review-aspect rows rendered as "theme stance". Unknown (NULL, unverified) values never match a filter. Reads run in a `READ ONLY` transaction as `app_chat`.
-- Numbers: the model returns hotel ids and fact keys only; every value shown is rendered server-side from the views by `chat/facts.py`, on every read (a stored reply re-renders current values; an unpublished hotel shows as unavailable).
-- Grounding audit: `message_citations (message_id, hotel_id, fact_key)` records which facts each assistant reply cited; `shortlist_items` records each shortlist (positions 1..5) and the recommend pick as `is_final_pick`. The current shortlist is the rows of the latest message that has any.
-- `messages`: `UNIQUE (conversation_id, seq)`; `reply` (the validated reply JSON) only on assistant rows; an invalid reply stores a fixed text with `reply` NULL. Tokens, cost and `trace_id` per assistant row.
-- Privacy: `conversations.token_hash` is SHA-256 of a random bearer token (the token is returned once, never stored); `client_hash` is HMAC-SHA256(`CHAT_IP_SALT`, client IP), no raw IP. User text is stored after spec 20's PII redaction (email, phone and card numbers become `[email]`, `[phone]`, `[card]` before the model, the row and any span). `hotels chat purge` deletes conversations idle longer than `[chat] retention_days` (cascade).
-- `guardrail_events (id bigserial, conversation_id → conversations null, message_id → messages null, layer, action, detail jsonb, trace_id, created_at)` (spec 20, migration 017): one row per guardrail activation, passing checks write nothing. `layer` in `budget, rate_limit, turn_cap, cost_cap, hygiene, pii, schema, entity, number, leak, kill_switch, turnstile` (the last is written by spec 21); `action` in `blocked, redacted, regenerated, fallback`. `detail` is small and structured (limits, counts, reason codes, redaction counts per kind) and never holds user, reply or page text. Foreign keys cascade, so `hotels chat purge` removes a conversation's events. Index `(layer, created_at)`.
-- `rate_limit_windows (ip_hash, window_start, count)`, `UNLOGGED`, primary key `(ip_hash, window_start)` (spec 20): a fixed-window counter per salted IP hash, incremented by one upsert; windows older than an hour are deleted by the same statement. `app_chat` has read/write on both tables; `app_web` none.
 
 ## Observability views (`ops`)
 
@@ -225,11 +209,11 @@ Derived values, not claims: computed by code from the hotel's accepted `geo` (`h
 
 | Role | Access |
 |---|---|
-| `app_pipeline` | read/write all schemas except `chat` (`private`: observations SELECT + INSERT only); `audit`: INSERT + SELECT only; `ops` views: SELECT; `ops.retro_findings`: SELECT, INSERT, DELETE, UPDATE of the four decision columns |
+| `app_pipeline` | read/write all schemas (`private`: observations SELECT + INSERT only); `audit`: INSERT + SELECT only; `ops` views: SELECT; `ops.retro_findings`: SELECT, INSERT, DELETE, UPDATE of the four decision columns |
 | `app_web` (static site build) | published `core` / `content` tables + views; nothing else (no USAGE on `private`) |
-| `app_chat` (spec 19) | SELECT on `v_published_hotels`, `v_published_room_types`, `v_published_places`, `v_hotel_airport_access`, `v_published_review_aspects`, `v_chat_search`; `chat.conversations` SELECT/INSERT/UPDATE; other `chat` tables SELECT/INSERT; no DELETE, no base tables, no `evidence`, `private`, `pipeline` |
+| `app_chat` | the website's chat API | SELECT on `v_published_hotels`, `v_published_room_types`, `v_published_places`, `v_hotel_airport_access`, `v_published_review_aspects`, `v_chat_search`. Its grants on the `chat` tables are in the website repo |
 
-Roles are `NOLOGIN`. `hotels db roles` (spec 24) creates the login roles that inherit them: `pipeline_owner` in `app_pipeline` (`hotels run`, review UI, retro), `site_reader` in `app_web` (site build), `chat_api` in `app_chat` (chat API). Passwords come from `PIPELINE_OWNER_PASSWORD`, `SITE_READER_PASSWORD`, `CHAT_API_PASSWORD`. `hotels db roles --verify` checks that `site_reader` and `chat_api` are denied `SELECT` on `evidence`, `private`, `audit`, `ops` and every `pipeline` table, that neither can write outside `chat` (`site_reader`: nowhere), and that each can read its views.
+Roles are `NOLOGIN`. `hotels db roles` (spec 24) creates the login roles that inherit them: `pipeline_owner` in `app_pipeline` (`hotels run`, review UI, retro), `site_reader` in `app_web` (site build), `chat_api` in `app_chat` (the website's chat API). Passwords come from `PIPELINE_OWNER_PASSWORD`, `SITE_READER_PASSWORD`, `CHAT_API_PASSWORD`. `hotels db roles --verify` checks that `site_reader` and `chat_api` are denied `SELECT` on `evidence`, `private`, `audit`, `ops` and every `pipeline` table, that neither can write outside `chat` (`site_reader`: nowhere), and that each can read its views.
 
 ## Conventions
 
@@ -275,3 +259,7 @@ Migrations are plain SQL files `db/migrations/NNN_name.sql`, applied in order an
 - **PostGIS**: `neighborhoods.boundary` is GeoJSON and hotels use lat/lng numerics. Switch to `geometry` when you need point-in-polygon or radius queries.
 - **Raw snapshot storage**: `snapshots.storage_uri` assumes object storage (R2/S3) keyed by `content_hash`. Keeping bodies in Postgres works at this scale but bloats backups.
 - **Human corrections**: a `corrected` review-queue item becomes a claim with `asserted_by = <reviewer>` (instead of `agent_run_id`) and a snapshot from a `human` source, plus a gate decision with `decided_by = <reviewer>`. That keeps "nothing published without a claim", but a human outranks the two-source rule. Decide whether pages should show that.
+
+## Chat tables
+
+The `chat` schema (conversations, messages, citations, shortlists, guardrail events, rate-limit windows) is not defined here. It lives in the website repo (`hotelsite/chat/schema.sql`, applied by `hotelsite chat init-db` after `hotels db init`), which documents it in its own `docs/SCHEMA.md`.

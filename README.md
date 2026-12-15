@@ -25,8 +25,9 @@ seed list -> explorer -> system step -> verifier -> gate -> summarizer -> publis
 This repository is the one definition of the hotel schema: `db/schema.sql` (and
 `db/migrations/`), described in [docs/SCHEMA.md](docs/SCHEMA.md), with the typed values in
 `src/nychotels/domain/`. Other projects depend on the `nychotels` package instead of copying it.
-The design is in [docs/plan/00-architecture.md](docs/plan/00-architecture.md); it also describes
-the website and chatbot that consume the data.
+The design is in [docs/plan/00-architecture.md](docs/plan/00-architecture.md). The website and
+chatbot that consume the data are the separate `hotelsite` project, which also owns the `chat`
+tables.
 
 A project that depends on the package sets `NYCHOTELS_HOME` to its own root before importing it,
 so that its dotenv file, settings, `var/` and eval results live there. Its `config/` holds only
