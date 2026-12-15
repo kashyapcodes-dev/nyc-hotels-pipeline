@@ -111,6 +111,7 @@ def download_all(download: Path) -> None:
 
 def build(download: Path) -> None:
     """Write the reference files from the downloads; MTA files are copied unmodified."""
+    HERE.mkdir(parents=True, exist_ok=True)
     (HERE / "mta_stations").mkdir(exist_ok=True)
     shutil.copyfile(download / "stations.csv", HERE / "mta_stations" / "stations.csv")
 
