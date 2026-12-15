@@ -29,4 +29,5 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv python install 3.13
       - run: uv sync --frozen
+      - run: uv run python -I data/reference/vendor.py
       - run: make check
