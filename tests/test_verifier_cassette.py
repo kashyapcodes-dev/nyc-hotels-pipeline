@@ -45,7 +45,8 @@ RECORD = os.environ.get("RECORD_CASSETTES") == "1"
 SEED = SeedHotel(name="The Quillfeather Arms Hotel", address="412 W 51st St, New York, NY 10019")
 
 CLAIM_URL = "https://www.quillfeather-listing-test.com/arms"
-GUIDE_URL = "https://www.midtown-stays-test.com/quillfeather-arms"
+GUIDE_HOST = "www.midtown-stays.example"  # any host works: the page is served by respx
+GUIDE_URL = f"https://{GUIDE_HOST}/quillfeather-arms"
 CLAIM_HTML = """<html><body><h1>The Quillfeather Arms Hotel</h1>
 <p>The Quillfeather Arms Hotel is located at 418 West 51st Street, New York, NY 10019.</p>
 </body></html>"""
@@ -92,7 +93,7 @@ def run_case(
     if RECORD:
         for old in directory.glob("*.json"):
             old.unlink()
-    mock.get("https://www.midtown-stays-test.com/robots.txt").respond(404)
+    mock.get(f"https://{GUIDE_HOST}/robots.txt").respond(404)
     mock.get(GUIDE_URL).respond(200, text=guide_html, headers={"content-type": "text/html"})
 
     settings = load_settings()
