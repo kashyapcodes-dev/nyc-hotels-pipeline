@@ -47,6 +47,12 @@ packages = ["src/nychotels"]
 # the repo-root `evals/` package (mounted by `hotels eval`) is importable in editable installs
 dev-mode-dirs = ["src", "."]
 
+[tool.hatch.build.targets.wheel.force-include]
+"config" = "nychotels/_root/config"
+"db" = "nychotels/_root/db"
+"data/reference" = "nychotels/_root/data/reference"
+"evals" = "evals"
+
 [tool.ruff]
 line-length = 100
 target-version = "py313"

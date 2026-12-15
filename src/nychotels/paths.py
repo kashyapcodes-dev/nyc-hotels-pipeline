@@ -13,6 +13,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-PACKAGE_ROOT = Path(__file__).resolve().parents[2]
+_CHECKOUT = Path(__file__).resolve().parents[2]
+# In a checkout `config/`, `db/` and `data/` sit at the repository root; an installed wheel
+# carries them under `nychotels/_root/` (hatch force-include in pyproject.toml).
+PACKAGE_ROOT = _CHECKOUT if (_CHECKOUT / "config").is_dir() else Path(__file__).resolve().parent / "_root"
 PROJECT_ROOT = Path(os.environ.get("NYCHOTELS_HOME") or PACKAGE_ROOT).resolve()
 REPO_ROOT = PROJECT_ROOT  # same directory; both names are in use
