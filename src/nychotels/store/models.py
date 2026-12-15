@@ -45,7 +45,6 @@ from nychotels.domain.models import (
     EntityType,
     FeeKind,
     HotelStatus,
-    MessageRole,
     PetsPolicy,
     PlaceKind,
     ReviewReason,
@@ -552,86 +551,3 @@ class Observation(Base):
     evidence_quote: Mapped[str] = mapped_column(Text)
     agent_run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.agent_runs.id"))
     observed_at: Mapped[datetime] = ts_now()
-
-
-# =========================================================================== #
-# chat (spec 19, migration 016; written by the chat API as app_chat)
-# =========================================================================== #
-class Conversation(Base):
-    __tablename__ = "conversations"
-    __table_args__ = {"schema": "chat"}
-    id: Mapped[uuid.UUID] = uuid_pk()
-    created_at: Mapped[datetime] = ts_now()
-    updated_at: Mapped[datetime] = ts_now()
-    client_hash: Mapped[str | None] = mapped_column(Text)  # HMAC of the client IP, never the IP
-    token_hash: Mapped[str] = mapped_column(CHAR(64))  # SHA-256 hex of the conversation token
-
-
-class Message(Base):
-    __tablename__ = "messages"
-    __table_args__ = (UniqueConstraint("conversation_id", "seq"), {"schema": "chat"})
-    id: Mapped[uuid.UUID] = uuid_pk()
-    conversation_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("chat.conversations.id", ondelete="CASCADE")
-    )
-    seq: Mapped[int] = mapped_column(Integer)
-    role: Mapped[MessageRole] = mapped_column(pg_enum(MessageRole, "message_role", "chat"))
-    content: Mapped[str] = mapped_column(Text)
-    reply: Mapped[dict[str, Any] | None]
-    input_tokens: Mapped[int | None] = mapped_column(Integer)
-    output_tokens: Mapped[int | None] = mapped_column(Integer)
-    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
-    trace_id: Mapped[str | None] = mapped_column(TraceId)
-    created_at: Mapped[datetime] = ts_now()
-
-
-class MessageCitation(Base):
-    __tablename__ = "message_citations"
-    __table_args__ = {"schema": "chat"}
-    message_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("chat.messages.id", ondelete="CASCADE"), primary_key=True
-    )
-    hotel_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core.hotels.id"), primary_key=True)
-    fact_key: Mapped[str] = mapped_column(Text, primary_key=True)
-
-
-class ShortlistItem(Base):
-    __tablename__ = "shortlist_items"
-    __table_args__ = {"schema": "chat"}
-    message_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("chat.messages.id", ondelete="CASCADE"), primary_key=True
-    )
-    conversation_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("chat.conversations.id", ondelete="CASCADE")
-    )
-    hotel_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core.hotels.id"), primary_key=True)
-    position: Mapped[int] = mapped_column(SmallInteger)
-    is_final_pick: Mapped[bool] = mapped_column(server_default="false")
-
-
-# =========================================================================== #
-# chat guardrails (spec 20, migration 017; written by the chat API as app_chat)
-# =========================================================================== #
-class GuardrailEvent(Base):
-    __tablename__ = "guardrail_events"
-    __table_args__ = {"schema": "chat"}
-    id: Mapped[int] = mapped_column(BigInteger, autoincrement=True, primary_key=True)
-    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("chat.conversations.id", ondelete="CASCADE")
-    )
-    message_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("chat.messages.id", ondelete="CASCADE")
-    )
-    layer: Mapped[str] = mapped_column(Text)
-    action: Mapped[str] = mapped_column(Text)
-    detail: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
-    trace_id: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = ts_now()
-
-
-class RateLimitWindow(Base):
-    __tablename__ = "rate_limit_windows"
-    __table_args__ = {"schema": "chat"}
-    ip_hash: Mapped[str] = mapped_column(Text, primary_key=True)
-    window_start: Mapped[datetime] = mapped_column(primary_key=True)
-    count: Mapped[int] = mapped_column(Integer)

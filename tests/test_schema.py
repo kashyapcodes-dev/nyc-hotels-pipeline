@@ -19,7 +19,7 @@ from sqlalchemy.dialects.postgresql import ENUM
 
 from nychotels.store import models
 
-SCHEMAS = ("core", "evidence", "pipeline", "content", "private", "chat")
+SCHEMAS = ("core", "evidence", "pipeline", "content", "private")
 
 
 # --------------------------------------------------------------------------- #
@@ -57,11 +57,10 @@ def test_mvp_table_and_view_count(db: Connection) -> None:
     insp = inspect(db)
     tables = {f"{s}.{t}" for s in SCHEMAS for t in insp.get_table_names(schema=s)}
     views = {f"{s}.{v}" for s in SCHEMAS for v in insp.get_view_names(schema=s)}
-    assert len(tables) == 28, (
+    assert len(tables) == 22, (
         sorted(tables)
-    )  # + brands (13), room_types (14), hotel_airport_access (16), observations, review_aspects (18),
-    # chat.conversations, messages, message_citations, shortlist_items (19), guardrail_events,
-    # rate_limit_windows (20)
+    )  # + brands (13), room_types (14), hotel_airport_access (16), observations, review_aspects (18);
+    # the chat tables live in the website repo
     assert views == {
         "pipeline.v_queue_enrichment",
         "pipeline.v_queue_reverify",

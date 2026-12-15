@@ -114,19 +114,3 @@ def test_verify_passes_and_then_fails_naming_a_widened_grant(owner: Engine) -> N
     finally:
         web.dispose()
         chat.dispose()
-
-
-def test_verify_reports_a_missing_grant(owner: Engine) -> None:
-    db_roles.ensure_logins(owner, PASSWORDS, LOGINS)
-    web, chat = _engines(owner)
-    try:
-        with owner.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
-            conn.execute(text("REVOKE INSERT ON chat.messages FROM app_chat"))
-            try:
-                found = db_roles.verify_grants(owner, web, chat, web_login=WEB, chat_login=CHAT)
-            finally:
-                conn.execute(text("GRANT INSERT ON chat.messages TO app_chat"))
-        assert [(f.login, f.obj) for f in found] == [(CHAT, "chat.messages")]
-    finally:
-        web.dispose()
-        chat.dispose()

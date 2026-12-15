@@ -38,7 +38,7 @@ WEB, CHAT = "site_reader", "chat_api"
 
 # Neither the site nor the chat may SELECT anything in these schemas (`pipeline`: every table).
 DENIED_SCHEMAS = frozenset({"evidence", "private", "audit", "ops", "pipeline"})
-CHAT_SCHEMA = "chat"  # the chat's one writable schema
+CHAT_SCHEMA = "chat"  # the chat's one writable schema; its tables live in the website repo
 WEB_VIEW = "content.v_published_hotels"
 CHAT_VIEW = "content.v_chat_search"
 CHAT_WRITES = ("chat.conversations", "chat.messages")
@@ -214,7 +214,8 @@ def _check_login(
         except Exception:
             conn.rollback()
             bad(view, "SELECT denied (expected allowed)")
-        for rel in CHAT_WRITES if chat else ():
+        # The chat tables belong to the website repo: checked once its schema is applied.
+        for rel in CHAT_WRITES if chat and CHAT_WRITES[0] in relations else ():
             if rel not in relations or not _may(conn, relations[rel], "INSERT"):
                 bad(rel, "INSERT denied (expected allowed)")
     return findings
