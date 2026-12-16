@@ -25,6 +25,8 @@ pytest_plugins = [
 ]  # end-to-end scenarios: spend cap, report (spec 11)
 
 os.environ[ENV_FILE_VAR] = ""  # tests never read the developer's dotenv file
+# Plain help output: CI otherwise forces colour codes that split option names.
+os.environ["_TYPER_FORCE_DISABLE_TERMINAL"] = "1"
 
 _POSTGRES = throwaway_postgres()
 

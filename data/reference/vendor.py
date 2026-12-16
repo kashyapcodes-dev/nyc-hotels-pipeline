@@ -21,7 +21,16 @@ import httpx  # brings its own CA bundle; the stdlib's depends on the machine's
 
 # Output directory: argv[1], else next to this script (a checkout).
 HERE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent
-STATIONS_URL = "https://data.ny.gov/api/views/39hk-dx4f/rows.csv?accessType=DOWNLOAD"
+STATIONS_URL = "https://data.ny.gov/resource/39hk-dx4f.csv?$limit=50000"
+# The API names columns by field; `stations.csv` keeps the dataset's published headers.
+STATIONS_COLUMNS = {
+    "gtfs_stop_id": "GTFS Stop ID",
+    "complex_id": "Complex ID",
+    "stop_name": "Stop Name",
+    "daytime_routes": "Daytime Routes",
+    "gtfs_latitude": "GTFS Latitude",
+    "gtfs_longitude": "GTFS Longitude",
+}
 GTFS_URL = "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip"
 NTA_URL = "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson"
 GTFS_FILES = ("routes.txt", "trips.txt", "stops.txt", "stop_times.txt", "transfers.txt")
@@ -91,6 +100,15 @@ def manhattan_ntas(src: Path) -> dict[str, object]:
     return {"type": "FeatureCollection", "features": features}
 
 
+def _write_stations(src: Path, dest: Path) -> None:
+    with src.open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    with dest.open("w", newline="") as f:
+        out = csv.DictWriter(f, list(STATIONS_COLUMNS.values()), extrasaction="ignore")
+        out.writeheader()
+        out.writerows({new: row[old] for old, new in STATIONS_COLUMNS.items()} for row in rows)
+
+
 def _fetch(url: str, dest: Path) -> None:
     with httpx.stream("GET", url, follow_redirects=True, timeout=120) as response:
         response.raise_for_status()
@@ -113,7 +131,7 @@ def build(download: Path) -> None:
     """Write the reference files from the downloads; MTA files are copied unmodified."""
     HERE.mkdir(parents=True, exist_ok=True)
     (HERE / "mta_stations").mkdir(exist_ok=True)
-    shutil.copyfile(download / "stations.csv", HERE / "mta_stations" / "stations.csv")
+    _write_stations(download / "stations.csv", HERE / "mta_stations" / "stations.csv")
 
     out = HERE / "mta_gtfs"
     out.mkdir(exist_ok=True)
