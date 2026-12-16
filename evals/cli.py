@@ -24,6 +24,7 @@ def eval_run(
 ) -> None:
     """Run eval suites: replay from cassettes by default (free, no key)."""
     from evals import runner
+    from evals.postgres import throwaway_postgres
     from evals.spend import policy_for
     from evals.suites import suites
     from nychotels.cli.common import require_api_key, require_env, traced
@@ -45,7 +46,7 @@ def eval_run(
         require_api_key()
         ledger = policy.ledger()
         typer.echo(f"live spend so far: ${ledger.total():.2f} of ${ledger.cap_usd:.2f}")
-    with traced():
+    with traced(), throwaway_postgres():
         report = runner.run(
             runner.EvalOptions(
                 suites=(suite,) if suite else None,

@@ -1,5 +1,5 @@
 """Shared fixtures. DB tests run against a throwaway database (default: `<DATABASE_URL db>_test`,
-override with TEST_DATABASE_URL) that is recreated once per session; each test runs in a
+in a Postgres container started for the run; TEST_DATABASE_URL points at another server instead) that is recreated once per session; each test runs in a
 transaction that is rolled back.
 """
 
@@ -13,6 +13,7 @@ from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from sqlalchemy import URL, Connection, Engine, create_engine, make_url, text
 
+from evals.postgres import throwaway_postgres
 from nychotels.domain.roles import DbRole
 from nychotels.harness.tracing import init_tracing
 from nychotels.settings import ENV_FILE_VAR, load_settings
@@ -24,6 +25,20 @@ pytest_plugins = [
 ]  # end-to-end scenarios: spend cap, report (spec 11)
 
 os.environ[ENV_FILE_VAR] = ""  # tests never read the developer's dotenv file
+# Plain help output: CI otherwise forces colour codes that split option names.
+os.environ["_TYPER_FORCE_DISABLE_TERMINAL"] = "1"
+
+_POSTGRES = throwaway_postgres()
+
+
+def pytest_configure() -> None:
+    if not os.environ.get("TEST_DATABASE_URL"):
+        _POSTGRES.__enter__()
+
+
+def pytest_unconfigure() -> None:
+    if os.environ.get("TEST_PG_CONTAINER"):
+        _POSTGRES.__exit__(None, None, None)
 
 
 def db_url_for_tests(suffix: str = "_test") -> URL:

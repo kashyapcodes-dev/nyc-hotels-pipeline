@@ -45,7 +45,7 @@ class DatasetFile:
 
 DATASETS: dict[Dataset, DatasetFile] = {
     Dataset.STATIONS: DatasetFile(
-        "https://data.ny.gov/api/views/39hk-dx4f/rows.csv?accessType=DOWNLOAD",
+        "https://data.ny.gov/resource/39hk-dx4f.csv",
         REFERENCE_DIR / "mta_stations" / "stations.csv",
     ),
     Dataset.GTFS: DatasetFile(

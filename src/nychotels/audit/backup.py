@@ -30,6 +30,7 @@ BACKUP_DIR = PROJECT_ROOT / "var" / "backups"
 SNAPSHOT_DIR = PROJECT_ROOT / "var" / "snapshots"
 TAR_SUFFIX = ".snapshots.tar"
 SERVICE = "db"
+COMPOSE_EXEC = ["docker", "compose", "exec", "-T", SERVICE]
 
 
 class BackupError(RuntimeError):
@@ -92,10 +93,15 @@ def plan_restore(*, neon: bool) -> RestorePlan:
 
 
 class DockerExec:
-    """Default: run the pg tools inside the compose `db` container (no local pg install)."""
+    """Default: run the pg tools inside the compose `db` container (no local pg install), or
+    inside `container` when one is named."""
+
+    def __init__(self, container: str | None = None) -> None:
+        self.container = container
 
     def _exec(self, *args: str, stdin: Path | None = None, stdout: Path | None = None) -> None:
-        cmd = ["docker", "compose", "exec", "-T", SERVICE, *args]
+        target = ["docker", "exec", "-i", self.container] if self.container else COMPOSE_EXEC
+        cmd = [*target, *args]
         _run(cmd, env=None, stdin=stdin, stdout=stdout)
 
     def dump(self, url: str, out: Path) -> None:
