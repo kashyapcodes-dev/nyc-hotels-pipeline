@@ -28,10 +28,8 @@ from pydantic import BaseModel, ConfigDict
 from nychotels.domain.geo import haversine_m
 from nychotels.domain.models import Geo
 from nychotels.domain.places import walk_minutes
-from nychotels.paths import PACKAGE_ROOT
+from nychotels.paths import REFERENCE_DIR
 from nychotels.sources.snapshots import Snapshot, SnapshotStore
-
-REFERENCE_DIR = PACKAGE_ROOT / "data" / "reference"
 
 
 class Dataset(StrEnum):
