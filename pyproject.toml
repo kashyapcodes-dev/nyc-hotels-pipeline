@@ -36,6 +36,7 @@ dev = [
     "pyright[nodejs]>=1.1.390",
     "types-pyyaml>=6.0",
     "respx>=0.22",
+    "testcontainers>=4.15.0",
 ]
 
 [build-system]

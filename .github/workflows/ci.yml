@@ -8,22 +8,6 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: hotels
-          POSTGRES_PASSWORD: hotels
-          POSTGRES_DB: hotels
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -U hotels"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
-    env:
-      DATABASE_URL: postgresql+psycopg://hotels:hotels@localhost:5433/hotels
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

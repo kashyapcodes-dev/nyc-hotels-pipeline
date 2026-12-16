@@ -50,6 +50,10 @@ uv run hotels eval run          # replay evals from recorded cassettes, $0
 Environment variables are listed in [docs/.env.example](docs/.env.example). Live runs
 (`hotels run`, `eval run --live`) call the Claude API and cost money; replays do not.
 
+`make check` and `eval run` start their own throwaway Postgres on a random port (Docker only, no
+`make db-up`). `TEST_DATABASE_URL` points the tests at another server instead. Port 5433 is just
+the dev database.
+
 ## Commands
 
 `hotels env check`, `db`, `seed`, `run`, `refresh`, `gather`, `verify`, `explain`,

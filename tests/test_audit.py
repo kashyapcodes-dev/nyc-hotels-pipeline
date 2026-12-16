@@ -5,6 +5,7 @@ backfill, backup/restore. Review-action audit tests live in test_review.py (shar
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +16,7 @@ from conftest import db_url_for_tests, recreate_database
 from helpers import make_claim, make_hotel, make_run, make_snapshot, q, raises
 from sqlalchemy import Connection
 
+from evals.postgres import CONTAINER_VAR
 from nychotels.audit import backfill, backup
 from nychotels.audit.classify import classify_human_value
 from nychotels.audit.context import set_context
@@ -311,7 +313,7 @@ def test_backfill_is_idempotent_and_flags_rows(own_engine: Any) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# backup / restore (needs the compose Postgres, like the other DB tests)
+# backup / restore (pg_dump runs inside the test Postgres)
 # --------------------------------------------------------------------------- #
 def test_backup_restore_round_trip(tmp_path: Path) -> None:
     url = db_url_for_tests("_backup")
@@ -327,6 +329,7 @@ def test_backup_restore_round_trip(tmp_path: Path) -> None:
         out_dir=tmp_path / "backups",
         snapshot_dir=snaps,
         now=datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC),
+        transport=backup.DockerExec(os.environ.get(CONTAINER_VAR)),
     )
     assert out.dump.name == "20261201T120000Z.dump"
     assert out.snapshots.name == "20261201T120000Z.snapshots.tar"
@@ -340,7 +343,12 @@ def test_backup_restore_round_trip(tmp_path: Path) -> None:
     (snaps / "02" / "extra.html").write_text("new")
     eng.dispose()  # restore drops objects: no open connections
 
-    backup.restore(url.render_as_string(hide_password=False), out.dump, snapshot_dir=snaps)
+    backup.restore(
+        url.render_as_string(hide_password=False),
+        out.dump,
+        snapshot_dir=snaps,
+        transport=backup.DockerExec(os.environ.get(CONTAINER_VAR)),
+    )
     eng2 = make_engine(url.render_as_string(hide_password=False))
     with eng2.connect() as c:
         got = q(c, "SELECT slug, name FROM core.hotels ORDER BY slug").all()
