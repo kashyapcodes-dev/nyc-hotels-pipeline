@@ -69,10 +69,11 @@ class Table(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag in ("td", "th"):
             self._in_cell = False
+            self.rows[-1][-1] = " ".join(self.rows[-1][-1].split())
 
     def handle_data(self, data: str) -> None:
         if self._in_cell:
-            self.rows[-1][-1] += data.strip()
+            self.rows[-1][-1] += data
 
 
 def listed(client: TestClient, **params: str) -> list[list[str]]:

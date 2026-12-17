@@ -56,7 +56,7 @@ def test_scale_replay(engine: Engine, tmp_path: Path, e2e: E2ERun) -> None:
     client = TestClient(
         create_app(deps), base_url="http://127.0.0.1:8001", client=("127.0.0.1", 50000)
     )
-    page = client.get("/dashboard")
+    page = client.get("/dashboard/batches")
     assert page.status_code == 200
     html = page.text
     assert "<td>fx1</td><td>3</td>" in html  # funnel row: 3 loaded

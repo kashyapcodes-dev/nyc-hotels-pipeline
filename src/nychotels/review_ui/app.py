@@ -14,9 +14,11 @@ from __future__ import annotations
 import os
 import uuid
 from collections.abc import Awaitable
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
@@ -34,7 +36,11 @@ from nychotels.pipeline.review import Resolution, ReviewDeps, ReviewError, check
 from nychotels.review_ui import charts, dashboard, inventory
 from nychotels.review_ui.security import CSRF_COOKIE, Csrf, LoopbackOnly, csrf_guard
 from nychotels.settings import load_env_file, load_settings
-from nychotels.store.inventory_repo import read_hotels, read_policies
+from nychotels.store.inventory_repo import (
+    read_hotels,
+    read_policies,
+    read_unassigned_cost,
+)
 
 TEMPLATES = Path(__file__).parent / "templates"
 FormStr = Annotated[str, Form()]
@@ -57,6 +63,12 @@ def utc(at: datetime) -> str:
     return f"{at.astimezone(UTC):%Y-%m-%d %H:%M}"
 
 
+def hotels_url(chosen: inventory.Filter) -> str:
+    """The hotel list showing exactly the hotels `chosen` selects."""
+    query = urlencode({k: v for k, v in asdict(chosen).items() if v})
+    return f"/hotels?{query}" if query else "/hotels"
+
+
 def create_app(
     deps: ReviewDeps, *, csrf: Csrf | None = None, eval_results: Path = dashboard.EVAL_LATEST
 ) -> FastAPI:
@@ -71,6 +83,7 @@ def create_app(
     env.filters["json"] = canonical_json
     env.filters["age"] = age
     env.filters["utc"] = utc
+    env.filters["hotels_url"] = hotels_url
     env.globals["reason_tags"] = [t.value for t in ReasonTag]
     base_url = deps.settings.runtime.langfuse_public_base_url
     env.globals["trace_link"] = lambda trace_id: trace_url(trace_id, base_url) if trace_id else None
@@ -129,7 +142,25 @@ def create_app(
         return page(request, "list.html", official=official, items=items)
 
     @app.get("/dashboard", response_class=HTMLResponse)
-    def dashboard_page(request: Request) -> Response:
+    def overview_page(request: Request, batch: str = "") -> Response:
+        """Spec 3: what the database holds, for all hotels or one seed batch."""
+        with snapshot() as conn:
+            o = inventory.overview(
+                read_hotels(conn),
+                read_policies(conn),
+                batch,
+                unassigned_cost=read_unassigned_cost(conn),
+            )
+        return page(
+            request,
+            "dashboard.html",
+            o=o,
+            states=list(inventory.State),
+            no_batch=inventory.NO_BATCH,
+        )
+
+    @app.get("/dashboard/batches", response_class=HTMLResponse)
+    def batches_page(request: Request) -> Response:
         """Spec 23: aggregate batch numbers, local only (read-only, no hotel-level detail)."""
         with deps.engine.connect() as conn:
             d = dashboard.build(conn, eval_results)
@@ -141,7 +172,7 @@ def create_app(
             "cost": charts.render_bar(d.cost_chart()),
             "latency": charts.render_bar(d.latency_chart()),
         }
-        return page(request, "dashboard.html", d=d, figs={k: Markup(v) for k, v in figs.items()})
+        return page(request, "batches.html", d=d, figs={k: Markup(v) for k, v in figs.items()})
 
     @app.get("/hotels", response_class=HTMLResponse)
     def hotels_page(

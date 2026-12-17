@@ -264,7 +264,7 @@ def test_dashboard_renders_deterministically_without_hotel_detail(
             h = hotel(c, f"{name.lower().replace(' ', '-')}", "b1" if i < 3 else None, "published")
             spend(c, h, 1.0)
     try:
-        a, b = client.get("/dashboard"), client.get("/dashboard")
+        a, b = client.get("/dashboard/batches"), client.get("/dashboard/batches")
         assert a.status_code == 200 and a.content == b.content
         html = a.text
         for name in NAMES:
@@ -284,7 +284,7 @@ def test_dashboard_renders_deterministically_without_hotel_detail(
 def test_dashboard_with_no_batches_says_no_data(engine: Engine, client: TestClient) -> None:
     with engine.begin() as c:
         q(c, "DELETE FROM core.hotels")
-    r = client.get("/dashboard")
+    r = client.get("/dashboard/batches")
     assert r.status_code == 200 and "no data yet" in r.text
 
 
