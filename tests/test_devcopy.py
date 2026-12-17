@@ -4,9 +4,11 @@ A small stand-in database plays the dev database throughout."""
 
 from __future__ import annotations
 
+import socket
+import threading
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 import pytest
@@ -111,6 +113,40 @@ def test_ac7_a_postgres_that_is_not_ready_is_waited_for(
     monkeypatch.setattr(engine, "connect", flaky)
     wait_until_ready(engine, timeout_s=30)
     assert not refusals
+
+
+@contextmanager
+def _closing_listener() -> Iterator[int]:
+    """A port that accepts and then hangs up, as a Docker published port does while the Postgres
+    behind it boots."""
+    done = threading.Event()
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        server.settimeout(0.05)
+
+        def hang_up() -> None:
+            while not done.is_set():
+                with suppress(TimeoutError):
+                    conn, _ = server.accept()
+                    with conn:
+                        conn.recv(1024)
+
+        thread = threading.Thread(target=hang_up)
+        thread.start()
+        try:
+            yield server.getsockname()[1]
+        finally:
+            done.set()
+            thread.join()
+
+
+def test_ac7_a_port_that_hangs_up_is_retried_until_the_timeout() -> None:
+    with _closing_listener() as port:
+        booting = create_engine(make_url(db_url_for_tests()).set(host="127.0.0.1", port=port))
+        started = time.monotonic()
+        with pytest.raises(OperationalError, match="server closed the connection"):
+            wait_until_ready(booting, timeout_s=1.5)
+        assert time.monotonic() - started >= 1.0
+        booting.dispose()
 
 
 def test_ac7_other_connection_errors_are_not_retried() -> None:

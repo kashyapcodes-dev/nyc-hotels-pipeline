@@ -18,7 +18,12 @@ from sqlalchemy.exc import DBAPIError, OperationalError
 
 LIVE_SUFFIX = "_live_e2e"
 READY_TIMEOUT_S = 60.0
-NOT_READY = ("the database system is", "Connection refused", "could not receive data")
+NOT_READY = (
+    "the database system is",
+    "Connection refused",
+    "could not receive data",
+    "server closed the connection unexpectedly",  # a Docker published port, server still booting
+)
 
 
 class DevCopyError(RuntimeError):
