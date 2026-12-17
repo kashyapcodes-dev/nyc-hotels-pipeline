@@ -34,6 +34,7 @@ from nychotels.pipeline.run_report import RunSummary
 from nychotels.pipeline.taskqueue import requeue
 from nychotels.settings import Settings, load_neighborhoods, load_settings, load_sources
 from nychotels.sources.neighborhoods import seed_neighborhoods
+from nychotels.sources.places import SnapshotsMissing
 from nychotels.store.db import init_db
 from nychotels.store.evidence_repo import ClaimRepo
 from nychotels.store.hotel_repo import HotelRepo, RoomTypeRepo
@@ -342,6 +343,67 @@ def test_ac1_a_log_session_dropped_outside_a_task_fails_only_that_hotel(
     first = one(engine_run, "SELECT slug FROM core.hotels WHERE id = :i", i=gated[0])
     assert summary.failed == {first: "OperationalError"}
     assert [t[1:] for t in tasks(engine_run) if t[0] == "explorer"] == [("succeeded", 1)] * 2
+
+
+@pytest.mark.parametrize("where", ["after a task's last write", "in the gate"])
+def test_ac1_a_log_session_that_dies_idle_fails_nothing(
+    engine_run: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, where: str
+) -> None:
+    add_hotel(engine_run)
+    add_hotel(engine_run, SeedHotel(name="Zed Hotel", address="1 W 40th St"))
+    log_conns: list[Connection] = []
+    pids: list[int] = []
+    killed: list[bool] = []
+    evaluate = gate.evaluate
+
+    def kill_once() -> None:  # nothing runs on the log connection here: it dies unnoticed
+        if not killed:
+            killed.append(True)
+            execute(engine_run, f"SELECT pg_terminate_backend({pids[0]})")
+
+    async def log_then_die(task: TaskInput, ctx: RunnerContext) -> TaskOutcome:
+        assert ctx.log_conn is not None
+        log_conns.append(ctx.log_conn)
+        start_run(ctx, task, AgentRole.EXPLORER)
+        pids.append(ctx.log_conn.execute(text("SELECT pg_backend_pid()")).scalar_one())
+        if where == "after a task's last write":
+            kill_once()
+        return TaskOutcome(ok=True)
+
+    async def log_only(task: TaskInput, ctx: RunnerContext) -> TaskOutcome:
+        start_run(ctx, task, AgentRole.SYSTEM)
+        return TaskOutcome(ok=True)
+
+    def die_in_gate(hotel_id: uuid.UUID, deps: gate.GateDeps) -> gate.GateResult:
+        if where == "in the gate":
+            kill_once()
+        return evaluate(hotel_id, deps)
+
+    monkeypatch.setattr(orch_mod.gate, "evaluate", die_in_gate)
+    summary = run_pipeline(engine_run, tmp_path, fakes(explorer=log_then_die, system=log_only))
+
+    assert killed and not summary.failed
+    done = [t[1:] for t in tasks(engine_run) if t[0] in ("explorer", "system")]
+    assert done == [("succeeded", 1)] * 4
+
+
+def test_ac1_place_extracts_are_read_after_the_log_session_died_idle(
+    engine_run: Engine, tmp_path: Path
+) -> None:
+    with engine_run.connect() as raw:
+        log_conn = raw.execution_options(isolation_level="AUTOCOMMIT")
+        orch = Orchestrator(
+            engine=engine_run,
+            log_conn=log_conn,
+            settings=load_settings(),
+            sources=load_sources(),
+            neighborhoods=load_neighborhoods(),
+            llm=RoutedLLM({}),
+            fetcher=make_fetcher(log_conn, tmp_path),
+        )
+        kill_backend(engine_run, log_conn)
+
+        assert isinstance(orch.places_snapshots(), SnapshotsMissing)
 
 
 def test_usage_limit_stops_the_run_and_does_not_burn_an_attempt(

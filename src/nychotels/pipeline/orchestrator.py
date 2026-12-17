@@ -46,7 +46,8 @@ from nychotels.pipeline.scheduler import (
 )
 from nychotels.pipeline.taskqueue import payload, refresh, requeue
 from nychotels.pipeline.worker import FATAL, Runners, Worker, default_runners
-from nychotels.settings import NeighborhoodConfig, Settings, SourcesConfig
+from nychotels.settings import NeighborhoodConfig, Settings, SourcesConfig, load_places
+from nychotels.sources.places import PlacesSnapshots, SnapshotsMissing, find_snapshots
 from nychotels.sources.ports import FetchPort
 from nychotels.sources.search import SearchProvider
 from nychotels.store.db import recover
@@ -324,6 +325,8 @@ class Orchestrator:
         return TaskDriver(self.engine, worker, self.budget(seed_batch), self.sleep, skip_backoff)
 
     def context(self, conn: Connection, run_id: uuid.UUID) -> RunnerContext:
+        """What a task or pass works with; its log connection is live."""
+        recover(self.log_conn)
         return RunnerContext(
             conn=conn,
             log_conn=self.log_conn,
@@ -334,6 +337,13 @@ class Orchestrator:
             snapshots=self.fetcher.store,
             search=self.search,
             pipeline_run_id=run_id,
+        )
+
+    def places_snapshots(self) -> PlacesSnapshots | SnapshotsMissing:
+        """The stored place extracts, read over the log connection."""
+        recover(self.log_conn)
+        return find_snapshots(
+            self.fetcher.store, self.places_cfg or load_places(), self.settings.places
         )
 
     def config(self) -> dict[str, JsonValue]:

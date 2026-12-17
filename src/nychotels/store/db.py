@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from sqlalchemy import Connection, Engine, create_engine, make_url, text
+from sqlalchemy.exc import DBAPIError
 
 from nychotels.domain.brands import BrandCatalog
 from nychotels.paths import PACKAGE_ROOT
@@ -30,13 +31,22 @@ def make_engine(url: str) -> Engine:
 
 def recover(conn: Connection) -> None:
     """Make a long-lived connection usable again after its server session died (killed, or the
-    server restarted). No-op otherwise.
+    server restarted). A healthy one keeps its session.
+
+    Call it before handing the connection to new work: a session that died while idle is only
+    found by using it, so this pings (one round trip).
 
     SQLAlchemy refuses every later statement on an invalidated connection until it is rolled
     back. The reconnected session gets the isolation level back: the run's log connection must
     stay autocommit, or its rows hold locks that deadlock the gate."""
     if not conn.invalidated:
-        return
+        try:
+            conn.execute(text("SELECT 1"))
+        except DBAPIError:
+            if not conn.invalidated:  # not a lost session: a real error
+                raise
+        else:
+            return
     level = conn.get_execution_options().get("isolation_level")
     conn.rollback()
     if level is not None:

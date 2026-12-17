@@ -61,8 +61,7 @@ from nychotels.pipeline.run_report import RunState
 from nychotels.pipeline.scheduler import Ran, StopReason, StopRun, TaskDriver
 from nychotels.pipeline.taskqueue import refresh
 from nychotels.pipeline.worker import FATAL
-from nychotels.settings import load_places
-from nychotels.sources.places import SnapshotsMissing, find_snapshots
+from nychotels.sources.places import SnapshotsMissing
 from nychotels.store.db import recover
 from nychotels.store.evidence_repo import ClaimReader, ClaimWriter, VerificationRepo
 from nychotels.store.hotel_repo import HotelRepo
@@ -298,11 +297,7 @@ class Refresher:
 
     def _places_missing(self) -> str | None:
         """Why the places pass cannot run (no fresh extracts), else None."""
-        found = find_snapshots(
-            self.orch.fetcher.store,
-            self.orch.places_cfg or load_places(),
-            self.orch.settings.places,
-        )
+        found = self.orch.places_snapshots()
         return found.problems[0] if isinstance(found, SnapshotsMissing) else None
 
     def _queue(

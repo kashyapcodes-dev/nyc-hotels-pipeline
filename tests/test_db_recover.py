@@ -44,3 +44,15 @@ def test_ac4_healthy_connection_keeps_its_session(engine: Engine) -> None:
         pid = _pid(conn)
         recover(conn)
         assert _pid(conn) == pid
+
+
+def test_ac2_a_session_that_died_unnoticed_is_replaced(engine: Engine) -> None:
+    with engine.connect() as raw:
+        conn = raw.execution_options(isolation_level="AUTOCOMMIT")
+        pid = _pid(conn)
+        _kill(engine, pid)  # nothing has run since: SQLAlchemy still thinks it is alive
+
+        recover(conn)
+
+        assert _pid(conn) != pid
+        assert conn.get_execution_options()["isolation_level"] == "AUTOCOMMIT"
