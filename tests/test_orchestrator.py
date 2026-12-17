@@ -14,7 +14,7 @@ import pytest
 from conftest import db_url_for_tests, recreate_database
 from evidence_fakes import EDISON, RoutedLLM
 from source_fakes import make_fetcher
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, text
 
 from nychotels.domain.models import (
     AgentRole,
@@ -272,6 +272,76 @@ def test_one_hotel_crashing_does_not_fail_the_run(engine_run: Engine, tmp_path: 
     assert summary.escalated == 1 and summary.needs_review == 2 and not summary.failed
     # an escalated explorer means no system step, and the gate still runs
     assert [t[0] for t in tasks(engine_run)].count("system") == 1
+
+
+def kill_backend(engine: Engine, conn: Connection) -> None:
+    """End `conn`'s server session, as a killed session or restarted Postgres would."""
+    pid = conn.execute(text("SELECT pg_backend_pid()")).scalar_one()
+    execute(engine, f"SELECT pg_terminate_backend({pid})")
+
+
+def test_ac1_ac2_a_log_session_dropped_in_a_task_costs_no_other_hotel(
+    engine_run: Engine, tmp_path: Path
+) -> None:
+    add_hotel(engine_run)
+    add_hotel(engine_run, SeedHotel(name="Zed Hotel", address="1 W 40th St"))
+    killed: list[uuid.UUID] = []
+
+    async def kill_log_conn_once(task: TaskInput, ctx: RunnerContext) -> TaskOutcome:
+        if not killed:
+            assert ctx.log_conn is not None
+            killed.append(task.hotel_id)
+            kill_backend(engine_run, ctx.log_conn)
+        start_run(ctx, task, AgentRole.EXPLORER)  # real runners log through it
+        return TaskOutcome(ok=True)
+
+    summary = run_pipeline(engine_run, tmp_path, fakes(explorer=kill_log_conn_once))
+
+    assert not summary.failed
+    explorers = dict(
+        (r[0], r[1:])
+        for r in rows(
+            engine_run,
+            "SELECT hotel_id, status::text, attempts, last_error FROM pipeline.tasks"
+            " WHERE agent_role = 'explorer'",
+        )
+    )
+    status, attempts, error = explorers.pop(killed[0])
+    assert (status, attempts) == ("succeeded", 2)  # failed once, retried on a live session
+    assert error.startswith("OperationalError")
+    assert [v[:2] for v in explorers.values()] == [("succeeded", 1)]
+    errors = rows(engine_run, "SELECT coalesce(last_error, '') FROM pipeline.tasks")
+    assert not any("PendingRollbackError" in e for (e,) in errors)
+
+
+def test_ac1_a_log_session_dropped_outside_a_task_fails_only_that_hotel(
+    engine_run: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    add_hotel(engine_run)
+    add_hotel(engine_run, SeedHotel(name="Zed Hotel", address="1 W 40th St"))
+    log_conns: list[Connection] = []
+    gated: list[uuid.UUID] = []
+    evaluate = gate.evaluate
+
+    async def remember_log_conn(task: TaskInput, ctx: RunnerContext) -> TaskOutcome:
+        assert ctx.log_conn is not None
+        log_conns.append(ctx.log_conn)
+        start_run(ctx, task, AgentRole.EXPLORER)
+        return TaskOutcome(ok=True)
+
+    def die_in_first_gate(hotel_id: uuid.UUID, deps: gate.GateDeps) -> gate.GateResult:
+        gated.append(hotel_id)
+        if len(gated) == 1:
+            kill_backend(engine_run, log_conns[0])
+            log_conns[0].execute(text("SELECT 1"))
+        return evaluate(hotel_id, deps)
+
+    monkeypatch.setattr(orch_mod.gate, "evaluate", die_in_first_gate)
+    summary = run_pipeline(engine_run, tmp_path, fakes(explorer=remember_log_conn))
+
+    first = one(engine_run, "SELECT slug FROM core.hotels WHERE id = :i", i=gated[0])
+    assert summary.failed == {first: "OperationalError"}
+    assert [t[1:] for t in tasks(engine_run) if t[0] == "explorer"] == [("succeeded", 1)] * 2
 
 
 def test_usage_limit_stops_the_run_and_does_not_burn_an_attempt(

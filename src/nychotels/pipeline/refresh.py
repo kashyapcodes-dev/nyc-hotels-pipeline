@@ -63,6 +63,7 @@ from nychotels.pipeline.taskqueue import refresh
 from nychotels.pipeline.worker import FATAL
 from nychotels.settings import load_places
 from nychotels.sources.places import SnapshotsMissing, find_snapshots
+from nychotels.store.db import recover
 from nychotels.store.evidence_repo import ClaimReader, ClaimWriter, VerificationRepo
 from nychotels.store.hotel_repo import HotelRepo
 from nychotels.store.pipeline_repo import PipelineRunRepo, QueueRepo, ReverifyRow
@@ -150,6 +151,7 @@ class Refresher:
                     except FATAL:
                         raise
                     except Exception as e:
+                        recover(self.orch.log_conn)
                         state.report.failed[slug] = type(e).__name__
                         log.error("hotel_failed", slug=slug, error_type=type(e).__name__)
         with bound(pipeline_run_id=str(run_id)):
@@ -190,6 +192,7 @@ class Refresher:
                     except FATAL:
                         raise
                     except Exception as e:
+                        recover(self.orch.log_conn)
                         state.report.failed[hotel.slug] = type(e).__name__
                         log.error("hotel_failed", slug=hotel.slug, error_type=type(e).__name__)
                         continue

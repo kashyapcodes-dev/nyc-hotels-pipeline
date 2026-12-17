@@ -49,6 +49,7 @@ from nychotels.pipeline.worker import FATAL, Runners, Worker, default_runners
 from nychotels.settings import NeighborhoodConfig, Settings, SourcesConfig
 from nychotels.sources.ports import FetchPort
 from nychotels.sources.search import SearchProvider
+from nychotels.store.db import recover
 from nychotels.store.hotel_repo import HotelRepo, HotelRow
 from nychotels.store.pipeline_repo import PipelineRunRepo, QueueRepo, QueueView, TaskRepo
 
@@ -180,6 +181,7 @@ class Orchestrator:
             except FATAL:
                 raise
             except Exception as e:
+                recover(self.log_conn)  # a dead session fails this hotel, not every later one
                 state.report.failed[hotel.slug] = type(e).__name__
                 set_attrs(hotel_span, outcome="failed", error_type=type(e).__name__)
                 log.error("hotel_failed", slug=hotel.slug, error_type=type(e).__name__)

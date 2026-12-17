@@ -28,6 +28,21 @@ def make_engine(url: str) -> Engine:
     return create_engine(url, pool_pre_ping=True)
 
 
+def recover(conn: Connection) -> None:
+    """Make a long-lived connection usable again after its server session died (killed, or the
+    server restarted). No-op otherwise.
+
+    SQLAlchemy refuses every later statement on an invalidated connection until it is rolled
+    back. The reconnected session gets the isolation level back: the run's log connection must
+    stay autocommit, or its rows hold locks that deadlock the gate."""
+    if not conn.invalidated:
+        return
+    level = conn.get_execution_options().get("isolation_level")
+    conn.rollback()
+    if level is not None:
+        conn.execution_options(isolation_level=level)
+
+
 def _run_script(conn: Connection, sql: str) -> None:
     """Execute a multi-statement SQL file (no parameters) on the raw DBAPI cursor."""
     dbapi = conn.connection.dbapi_connection
