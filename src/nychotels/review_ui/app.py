@@ -22,16 +22,19 @@ from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
+from sqlalchemy import Connection
 
 from nychotels.domain.audit import ReasonTag
 from nychotels.domain.ids import canonical_json
+from nychotels.domain.models import EntityType, HotelStatus
 from nychotels.harness.llm_cli import cli_backend_selected, make_llm
 from nychotels.harness.tracing import trace_url
 from nychotels.pipeline import review
 from nychotels.pipeline.review import Resolution, ReviewDeps, ReviewError, check_serve
-from nychotels.review_ui import charts, dashboard
+from nychotels.review_ui import charts, dashboard, inventory
 from nychotels.review_ui.security import CSRF_COOKIE, Csrf, LoopbackOnly, csrf_guard
 from nychotels.settings import load_env_file, load_settings
+from nychotels.store.inventory_repo import read_hotels, read_policies
 
 TEMPLATES = Path(__file__).parent / "templates"
 FormStr = Annotated[str, Form()]
@@ -49,6 +52,11 @@ def age(since: datetime) -> str:
 # --------------------------------------------------------------------------- #
 # App
 # --------------------------------------------------------------------------- #
+def utc(at: datetime) -> str:
+    """'2026-01-31 14:05' in UTC."""
+    return f"{at.astimezone(UTC):%Y-%m-%d %H:%M}"
+
+
 def create_app(
     deps: ReviewDeps, *, csrf: Csrf | None = None, eval_results: Path = dashboard.EVAL_LATEST
 ) -> FastAPI:
@@ -62,6 +70,7 @@ def create_app(
     )
     env.filters["json"] = canonical_json
     env.filters["age"] = age
+    env.filters["utc"] = utc
     env.globals["reason_tags"] = [t.value for t in ReasonTag]
     base_url = deps.settings.runtime.langfuse_public_base_url
     env.globals["trace_link"] = lambda trace_id: trace_url(trace_id, base_url) if trace_id else None
@@ -91,6 +100,13 @@ def create_app(
             review.record_view(deps, v.item)
         return page(
             request, "item.html", status=400 if error else 200, v=v, result=result, error=error
+        )
+
+    def snapshot() -> Connection:
+        """A connection for the dashboard pages: one read-only snapshot, so the numbers
+        on a page agree and a write fails in the database."""
+        return deps.engine.connect().execution_options(
+            isolation_level="REPEATABLE READ", postgresql_readonly=True
         )
 
     async def noted(item_id: uuid.UUID, note: str, action: Awaitable[Resolution]) -> Resolution:
@@ -126,6 +142,37 @@ def create_app(
             "latency": charts.render_bar(d.latency_chart()),
         }
         return page(request, "dashboard.html", d=d, figs={k: Markup(v) for k, v in figs.items()})
+
+    @app.get("/hotels", response_class=HTMLResponse)
+    def hotels_page(
+        request: Request,
+        batch: str = "",
+        status: str = "",
+        attr: str = "",
+        state: str = "",
+        q: str = "",
+        cohort: str = "",
+    ) -> Response:
+        """Spec 3: every hotel the filter selects, unpaged so the rows match the clicked
+        number."""
+        with snapshot() as conn:
+            facts = read_hotels(conn)
+            policies = read_policies(conn)
+        chosen = inventory.Filter(batch, status, attr, state, q, cohort)
+        return page(
+            request,
+            "hotels.html",
+            f=chosen,
+            rows=[
+                (h, inventory.accepted_count(h), sum(h.open_reviews.values()))
+                for h in inventory.matching(facts, chosen)
+            ],
+            attributes=[p.attribute for p in policies if p.entity_type is EntityType.HOTEL],
+            batches=sorted({h.batch for h in facts if h.batch}),
+            no_batch=inventory.NO_BATCH,
+            statuses=[s.value for s in HotelStatus],
+            states=[s.value for s in inventory.State],
+        )
 
     @app.get("/items/{item_id}", response_class=HTMLResponse)
     def item(request: Request, item_id: uuid.UUID) -> Response:

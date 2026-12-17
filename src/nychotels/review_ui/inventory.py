@@ -58,6 +58,11 @@ def hotel_states(hotel: HotelFacts) -> dict[str, State]:
     }
 
 
+def accepted_count(hotel: HotelFacts) -> int:
+    """Hotel attributes whose best state is accepted."""
+    return sum(state is State.ACCEPTED for state in hotel_states(hotel).values())
+
+
 def stage(hotel: HotelFacts) -> Stage:
     """The deepest stage the hotel reached. Published means its status now."""
     if hotel.status is HotelStatus.PUBLISHED:
@@ -255,11 +260,7 @@ def overview(
         for p in policies
         if p.entity_type is EntityType.HOTEL
     ]
-    accepted = sum(
-        state is State.ACCEPTED
-        for h in matching(hotels, published.filter)
-        for state in hotel_states(h).values()
-    )
+    accepted = sum(accepted_count(h) for h in matching(hotels, published.filter))
     reasons: Counter[ReviewReason] = Counter()
     for h in hotels:
         reasons.update(h.open_reviews)

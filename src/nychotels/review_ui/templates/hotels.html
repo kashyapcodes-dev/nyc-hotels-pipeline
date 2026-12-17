@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Hotels{% endblock %}
+{% block body %}
+{% macro select(name, current, options) %}
+<label>{{ name }} <select name="{{ name }}">
+  <option value="">any</option>
+  {% for value in options %}<option value="{{ value }}"{% if value == current %} selected{% endif %}>{{ "no batch" if value == no_batch else value }}</option>
+  {% endfor %}
+</select></label>
+{% endmacro %}
+<h1>Hotels</h1>
+<form method="get" action="/hotels">
+  {{ select("batch", f.batch, batches + [no_batch]) }}
+  {{ select("status", f.status, statuses) }}
+  {{ select("attr", f.attr, attributes) }}
+  {{ select("state", f.state, states) }}
+  <label>name <input type="search" name="q" value="{{ f.q }}"></label>
+  {% if f.cohort %}<input type="hidden" name="cohort" value="{{ f.cohort }}">
+  <span class="badge">cohort: {{ f.cohort }}</span>{% endif %}
+  <button type="submit">filter</button>
+  <a href="/hotels">clear</a>
+</form>
+<p class="muted">{{ rows|length }} hotels. Attribute and state apply together.</p>
+<table>
+<tr><th>name</th><th>batch</th><th>status</th><th>accepted attributes</th><th>open review items</th><th>last updated (UTC)</th></tr>
+{% for h, accepted, open_items in rows %}
+<tr><td class="wide">{{ h.name }}</td><td>{{ h.batch or "–" }}</td><td>{{ h.status.value }}</td>
+  <td class="nowrap">{{ accepted }} of {{ attributes|length }}</td><td>{{ open_items }}</td>
+  <td class="nowrap">{{ h.updated_at|utc }}</td></tr>
+{% endfor %}
+</table>
+{% endblock %}
