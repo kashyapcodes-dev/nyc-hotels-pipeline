@@ -27,6 +27,8 @@ from nychotels.harness.llm_cli import UsageLimitError
 from nychotels.obs.explain import explain, render
 from nychotels.pipeline import gate
 from nychotels.pipeline import orchestrator as orch_mod
+from nychotels.pipeline.claim_tally import ClaimTally
+from nychotels.pipeline.code_runner import CodeRunner
 from nychotels.pipeline.orchestrator import Orchestrator, RunOptions
 from nychotels.pipeline.passes import PASSES
 from nychotels.pipeline.roles import RoleRunner, RunnerContext, TaskInput, TaskOutcome
@@ -404,6 +406,47 @@ def test_ac1_place_extracts_are_read_after_the_log_session_died_idle(
         kill_backend(engine_run, log_conn)
 
         assert isinstance(orch.places_snapshots(), SnapshotsMissing)
+
+
+@pytest.mark.parametrize("then", ["uses the log connection", "fails on its own"])
+def test_ac2_a_runner_keeps_its_error_when_the_log_session_dies_in_its_step(
+    engine_run: Engine, tmp_path: Path, then: str
+) -> None:
+    add_hotel(engine_run)
+    add_hotel(engine_run, SeedHotel(name="Zed Hotel", address="1 W 40th St"))
+    killed: list[bool] = []
+
+    class Dies(CodeRunner):
+        role = AgentRole.EXPLORER
+        version = "t"
+        retryable_failure = True
+
+        async def step(self, task: TaskInput, ctx: RunnerContext, t: ClaimTally) -> str | None:
+            if killed:
+                return None
+            killed.append(True)
+            assert ctx.log_conn is not None
+            kill_backend(engine_run, ctx.log_conn)
+            if then == "uses the log connection":
+                ctx.log_conn.execute(text("SELECT 1"))
+            raise RuntimeError("the real error")
+
+    summary = run_pipeline(engine_run, tmp_path, fakes() | {AgentRole.EXPLORER: Dies()})
+
+    assert not summary.failed
+    expected = "OperationalError" if then == "uses the log connection" else "RuntimeError"
+    errors = rows(
+        engine_run,
+        "SELECT last_error FROM pipeline.tasks WHERE last_error IS NOT NULL",
+    )
+    assert [e.split(":")[0] for (e,) in errors] == [expected]
+    runs = rows(
+        engine_run,
+        "SELECT status::text, coalesce(error, '') FROM pipeline.agent_runs"
+        " WHERE agent_version = 't' AND agent_role = 'explorer' ORDER BY started_at",
+    )
+    assert [status for status, _ in runs] == ["failed", "succeeded", "succeeded"]
+    assert runs[0][1].startswith(expected)
 
 
 def test_usage_limit_stops_the_run_and_does_not_burn_an_attempt(
