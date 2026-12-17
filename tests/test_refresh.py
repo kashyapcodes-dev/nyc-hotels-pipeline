@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -16,10 +17,11 @@ from conftest import db_url_for_tests, recreate_database
 from evidence_fakes import RoutedLLM
 from refresh_fakes import DETAILS, PAGE, gate_deps, published_hotel
 from source_fakes import make_fetcher
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, text
 
 from nychotels.domain.models import AgentRole, AgentRunStart, EntityType, Verdict
 from nychotels.pipeline import gate
+from nychotels.pipeline import refresh as refresh_mod
 from nychotels.pipeline.orchestrator import Orchestrator
 from nychotels.pipeline.refresh import (
     NotThrowawayError,
@@ -236,12 +238,11 @@ def runners(verifier: Any, calls: list[TaskInput]) -> dict[AgentRole, RoleRunner
     return {f.role: f for f in made}  # type: ignore[misc]
 
 
-def run_refresh(
-    engine: Engine, tmp_path: Path, made: dict[AgentRole, RoleRunner]
-) -> RefreshSummary:
-    with engine.connect() as raw:
-        log_conn = raw.execution_options(isolation_level="AUTOCOMMIT")
-        orch = Orchestrator(
+def refresher(
+    engine: Engine, log_conn: Connection, tmp_path: Path, made: dict[AgentRole, RoleRunner]
+) -> Refresher:
+    return Refresher(
+        Orchestrator(
             engine=engine,
             log_conn=log_conn,
             settings=load_settings(),
@@ -251,7 +252,16 @@ def run_refresh(
             fetcher=make_fetcher(log_conn, tmp_path),
             runners=made,
         )
-        return asyncio.run(Refresher(orch).run(RefreshOptions(skip_backoff=True)))
+    )
+
+
+def run_refresh(
+    engine: Engine, tmp_path: Path, made: dict[AgentRole, RoleRunner]
+) -> RefreshSummary:
+    with engine.connect() as raw:
+        log_conn = raw.execution_options(isolation_level="AUTOCOMMIT")
+        run = refresher(engine, log_conn, tmp_path, made).run(RefreshOptions(skip_backoff=True))
+        return asyncio.run(run)
 
 
 def expiry(engine: Engine, claim_id: uuid.UUID) -> datetime:
@@ -307,6 +317,48 @@ def test_recheck_contradicts_regathers_then_drops_only_that_field(
     with engine_refresh.connect() as c:
         view = c.execute(text("SELECT room_count, pets_allowed FROM content.v_published_hotels"))
         assert tuple(view.one()) == (None, "yes")
+
+
+@pytest.mark.parametrize("stage", ["claim loop", "pass"])
+def test_ac1_a_dropped_log_session_is_recovered_after_the_hotel_fails(
+    engine_refresh: Engine,
+    tmp_path: Path,
+    calls: list[TaskInput],
+    monkeypatch: pytest.MonkeyPatch,
+    stage: str,
+) -> None:
+    published_hotel(engine_refresh, tmp_path)
+    age(engine_refresh)
+
+    with engine_refresh.connect() as raw:
+        log_conn = raw.execution_options(isolation_level="AUTOCOMMIT")
+
+        def die(*args: object, **kwargs: object) -> Any:
+            pid = log_conn.execute(text("SELECT pg_backend_pid()")).scalar_one()
+            execute(engine_refresh, "SELECT pg_terminate_backend(:p)", p=pid)
+            log_conn.execute(text("SELECT 1"))
+
+        class DyingPass:
+            refreshable = True
+
+            async def prepare(self, *args: object) -> None: ...
+
+            def due(self, *args: object, **kwargs: object) -> list[SimpleNamespace]:
+                return [SimpleNamespace(slug="hotel-edison")]
+
+            async def run_hotel(self, *args: object) -> None:
+                die()
+
+        if stage == "claim loop":
+            monkeypatch.setattr(refresh_mod.gate, "evaluate", die)
+            monkeypatch.setattr(refresh_mod, "PASSES", ())
+        else:
+            monkeypatch.setattr(refresh_mod, "PASSES", (DyingPass(),))
+        run = refresher(engine_refresh, log_conn, tmp_path, runners(checker(810), calls))
+        summary = asyncio.run(run.run(RefreshOptions(skip_backoff=True)))
+
+        assert summary.failed == {"hotel-edison": "OperationalError"}
+        assert log_conn.execute(text("SELECT 1")).scalar_one() == 1
 
 
 def test_gate_defers_stale_while_a_refresh_task_is_live(

@@ -17,9 +17,9 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-from conftest import db_url_for_tests
+from e2e.devcopy import DevCopyError, copy_dev_database
 from e2e.scenario_registry import E2E_DIR, E2ERun, scenario
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from typer.testing import CliRunner
 
 from nychotels.cli import app
@@ -39,19 +39,10 @@ def _no_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
 @scenario("local_places_live", mode="live", est_cost_usd=0.0)
 def test_local_places_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e2e: E2ERun) -> None:
     _no_credentials(monkeypatch)
-    dev = db_url_for_tests("")
-    copy = db_url_for_tests("_places_live_e2e")
-    admin = create_engine(dev.set(database="postgres"), isolation_level="AUTOCOMMIT")
-    with admin.connect() as c:
-        c.execute(text(f'DROP DATABASE IF EXISTS "{copy.database}" WITH (FORCE)'))
-        try:
-            c.execute(text(f'CREATE DATABASE "{copy.database}" TEMPLATE "{dev.database}"'))
-        except Exception as e:
-            pytest.fail(
-                f"cannot copy {dev.database}: {type(e).__name__} (close other sessions)",
-                pytrace=False,
-            )
-    admin.dispose()
+    try:
+        copy = copy_dev_database("_places_live_e2e")
+    except DevCopyError as e:
+        pytest.fail(str(e), pytrace=False)
     url = copy.render_as_string(hide_password=False)
     engine = make_engine(url)
     init_db(engine)  # migrations 010/011

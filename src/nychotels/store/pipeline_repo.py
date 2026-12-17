@@ -31,6 +31,7 @@ from nychotels.domain.models import (
     RunTrigger,
     TaskStatus,
 )
+from nychotels.store.db import recover
 from nychotels.store.models import (
     AgentRun,
     PipelineRun,
@@ -57,6 +58,10 @@ class AgentRunRepo:
         ).scalar_one_or_none()
 
     def finish(self, run_id: uuid.UUID, end: AgentRunEnd) -> None:
+        """Close a running row. Also called while an error propagates, so a session lost during
+        the run is replaced first: the write must not replace that error or leave the row
+        `running`."""
+        recover(self.conn)
         updated = self.conn.execute(
             update(AgentRun)
             .where(AgentRun.id == run_id, AgentRun.status == RunStatus.RUNNING)

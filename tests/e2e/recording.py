@@ -30,6 +30,7 @@ from pathlib import Path
 
 import pytest
 from conftest import db_url_for_tests, recreate_database
+from e2e.devcopy import DevCopyError, copy_database, wait_until_ready
 from e2e.scenario_registry import E2E_DIR, recording
 from sqlalchemy import Engine, create_engine, text
 
@@ -178,6 +179,7 @@ def scenario_db(
     admin = create_engine(dev.set(database="postgres"), isolation_level="AUTOCOMMIT")
     rebase = False
     try:
+        wait_until_ready(admin)
         if recording():
             rebase = os.environ.get(REBASE_ENV) == "1" or not _exists(admin, base.database)
             shutil.rmtree(scenario_dir if rebase else directory, ignore_errors=True)
@@ -191,23 +193,12 @@ def scenario_db(
                 finally:
                     eng.dispose()
             else:
-                with admin.connect() as c:
-                    c.execute(text(f'DROP DATABASE IF EXISTS "{base.database}" WITH (FORCE)'))
-                    try:
-                        c.execute(
-                            text(f'CREATE DATABASE "{base.database}" TEMPLATE "{dev.database}"')
-                        )
-                    except Exception as e:  # another session on the dev database
-                        pytest.fail(
-                            f"cannot copy {dev.database} ({type(e).__name__}): "
-                            "close other sessions on it",
-                            pytrace=False,
-                        )
+                copy_database(admin, dev.database, base.database)
         elif not recording() and (not directory.is_dir() or not _exists(admin, base.database)):
             pytest.fail(f"{name}: no recording; {_rerecord(name)}", pytrace=False)
-        with admin.connect() as c:
-            c.execute(text(f'DROP DATABASE IF EXISTS "{work.database}" WITH (FORCE)'))
-            c.execute(text(f'CREATE DATABASE "{work.database}" TEMPLATE "{base.database}"'))
+        copy_database(admin, base.database, work.database)
+    except DevCopyError as e:
+        pytest.fail(str(e), pytrace=False)
     finally:
         admin.dispose()
     _credentials(monkeypatch)

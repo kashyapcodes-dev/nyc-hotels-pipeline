@@ -179,6 +179,16 @@ def render_report(results: Sequence[Result], ledger: Ledger) -> str:
 N_HOTELS = 3  # paid live scenarios work at most this many hotels
 
 
+def published_seed_slugs(conn: Connection) -> list[str]:
+    """Published hotels of the `seed20` batch, in slug order: the only hotels paid scenarios
+    13 and 14 may work (bulk-imported ones are not part of their recordings)."""
+    query = (
+        "SELECT slug FROM core.hotels WHERE status = 'published' AND seed_batch = 'seed20'"
+        " ORDER BY slug"
+    )
+    return list(conn.execute(text(query)).scalars())
+
+
 def web_url(owner_url: str, probe: str = "SELECT 1") -> str:
     """Site-build login for a copy (local only): its owner login switched to role app_web, so
     the build still reads published views only. Fails clearly if it does not connect."""
