@@ -7,14 +7,26 @@ list it links to always has that many rows.
 
 from __future__ import annotations
 
-from collections import Counter
+import uuid
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from enum import IntEnum, StrEnum
 
-from nychotels.domain.models import ClaimStatus, EntityType, HotelStatus, ReviewReason
-from nychotels.store.inventory_repo import Attribute, HotelFacts
+from nychotels.domain.models import (
+    ClaimStatus,
+    EntityStatus,
+    EntityType,
+    HotelStatus,
+    ReviewReason,
+)
+from nychotels.store.inventory_repo import (
+    Attribute,
+    ClaimEvidence,
+    HotelEvidence,
+    HotelFacts,
+)
 
 NO_BATCH = "_none"  # `_` cannot occur in a seed batch name
 
@@ -292,3 +304,58 @@ def overview(
         aspects=sum(h.has_aspects for h in hotels),
         reviews_by_reason=dict(reasons),
     )
+
+
+@dataclass(frozen=True)
+class FieldState:
+    """One hotel attribute on the hotel page. `accepted` holds the accepted claim, if any."""
+
+    attribute: str
+    required: bool
+    state: State
+    accepted: ClaimEvidence | None
+
+
+def hotel_fields(hotel: HotelEvidence, policies: Sequence[Attribute]) -> list[FieldState]:
+    """Best state and accepted value of each hotel attribute of the catalogue."""
+    found: list[FieldState] = []
+    for p in policies:
+        if p.entity_type is not EntityType.HOTEL:
+            continue
+        claims = [c for c in hotel.claims if c.entity_id == hotel.id and c.attribute == p.attribute]
+        accepted = next((c for c in claims if c.status is ClaimStatus.ACCEPTED), None)
+        state = best_state(c.status for c in claims)
+        found.append(FieldState(p.attribute, p.required, state, accepted))
+    return found
+
+
+@dataclass(frozen=True)
+class ClaimGroup:
+    """The claims on one attribute of one entity."""
+
+    entity: str  # "Hotel", "Room <name>" or "<kind> <name>"; rejected ones say so
+    attribute: str
+    claims: list[ClaimEvidence]
+
+
+def claim_groups(hotel: HotelEvidence) -> list[ClaimGroup]:
+    """Every claim of the hotel: its own first, then by room and by place."""
+
+    def label(name: str, status: EntityStatus) -> str:
+        return f"{name} (rejected)" if status is EntityStatus.REJECTED else name
+
+    entities = {hotel.id: "Hotel"}
+    entities |= {r.id: label(f"Room {r.name}", r.status) for r in hotel.rooms}
+    entities |= {p.id: label(f"{p.kind.value} {p.name}", p.status) for p in hotel.places}
+    grouped: defaultdict[tuple[uuid.UUID, str], list[ClaimEvidence]] = defaultdict(list)
+    for c in hotel.claims:
+        grouped[c.entity_id, c.attribute].append(c)
+    order = list(entities)
+    # a claim on an entity with no row (nothing enforces one) is listed last, by its id
+    rank = {key: order.index(key[0]) if key[0] in entities else len(order) for key in grouped}
+    return [
+        ClaimGroup(
+            entities.get(entity_id, str(entity_id)), attribute, grouped[entity_id, attribute]
+        )
+        for entity_id, attribute in sorted(grouped, key=lambda k: (rank[k], str(k[0]), k[1]))
+    ]

@@ -18,7 +18,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
@@ -37,6 +37,7 @@ from nychotels.review_ui import charts, dashboard, inventory
 from nychotels.review_ui.security import CSRF_COOKIE, Csrf, LoopbackOnly, csrf_guard
 from nychotels.settings import load_env_file, load_settings
 from nychotels.store.inventory_repo import (
+    read_hotel,
     read_hotels,
     read_policies,
     read_unassigned_cost,
@@ -69,6 +70,14 @@ def hotels_url(chosen: inventory.Filter) -> str:
     return f"/hotels?{query}" if query else "/hotels"
 
 
+def is_web_url(url: str) -> bool:
+    """Whether a stored source URL is safe to link: http or https only."""
+    try:
+        return urlsplit(url).scheme in ("http", "https")
+    except ValueError:  # e.g. a broken IPv6 host
+        return False
+
+
 def create_app(
     deps: ReviewDeps, *, csrf: Csrf | None = None, eval_results: Path = dashboard.EVAL_LATEST
 ) -> FastAPI:
@@ -84,6 +93,7 @@ def create_app(
     env.filters["age"] = age
     env.filters["utc"] = utc
     env.filters["hotels_url"] = hotels_url
+    env.tests["web_url"] = is_web_url
     env.globals["reason_tags"] = [t.value for t in ReasonTag]
     base_url = deps.settings.runtime.langfuse_public_base_url
     env.globals["trace_link"] = lambda trace_id: trace_url(trace_id, base_url) if trace_id else None
@@ -203,6 +213,26 @@ def create_app(
             no_batch=inventory.NO_BATCH,
             statuses=[s.value for s in HotelStatus],
             states=[s.value for s in inventory.State],
+        )
+
+    @app.get("/hotels/{hotel_id}", response_class=HTMLResponse)
+    def hotel_page(request: Request, hotel_id: str) -> Response:
+        """Spec 3: one hotel with all its evidence."""
+        try:
+            wanted = uuid.UUID(hotel_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="no such hotel") from None
+        with snapshot() as conn:
+            hotel = read_hotel(conn, wanted)
+            policies = read_policies(conn)
+        if hotel is None:
+            raise HTTPException(status_code=404, detail="no such hotel")
+        return page(
+            request,
+            "hotel.html",
+            h=hotel,
+            fields=inventory.hotel_fields(hotel, policies),
+            groups=inventory.claim_groups(hotel),
         )
 
     @app.get("/items/{item_id}", response_class=HTMLResponse)

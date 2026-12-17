@@ -1,4 +1,5 @@
-"""Reads behind the admin dashboard (spec 3): one fact record per hotel. SELECT only.
+"""Reads behind the admin dashboard (spec 3): one fact record per hotel, and everything
+held about a single one. SELECT only.
 
 Records hold raw facts; what they mean (best state, funnel stage, filters) is defined in
 `review_ui/inventory.py`. Every function takes an open Connection; the caller owns the
@@ -14,18 +15,24 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from pydantic import JsonValue
 from sqlalchemy import Connection, Select, func, select
 
+from nychotels.domain.aspects import ThemeAspect
 from nychotels.domain.base import FrozenModel
 from nychotels.domain.models import (
     ClaimStatus,
+    Decision,
     EntityStatus,
     EntityType,
     HotelStatus,
+    PlaceKind,
     ReviewReason,
     ReviewStatus,
     SummaryStatus,
+    Verdict,
 )
+from nychotels.store.claim_query import check_query, claim_query
 from nychotels.store.models import (
     AgentRun,
     Claim,
@@ -37,8 +44,12 @@ from nychotels.store.models import (
     ReviewAspect,
     ReviewItem,
     RoomType,
+    Source,
     Verification,
 )
+from nychotels.store.observation_repo import AspectRepo
+from nychotels.store.review_repo import ReviewItemRow, ReviewRepo
+from nychotels.store.summary_repo import SummaryDetail, SummaryRepo
 
 ClaimKey = tuple[EntityType, uuid.UUID, str]  # entity type, entity id, attribute
 
@@ -120,18 +131,16 @@ def read_hotels(conn: Connection) -> list[HotelFacts]:
         ).distinct(),
     )
     claim_updates = dict(
-        conn.execute(select(Claim.hotel_id, func.max(Claim.updated_at)).group_by(Claim.hotel_id))
-        .tuples()
-        .all()
+        conn.execute(
+            select(Claim.hotel_id, func.max(Claim.updated_at)).group_by(Claim.hotel_id)
+        ).all()
     )
     expired = dict(
         conn.execute(
             select(Claim.hotel_id, func.count())
             .where(Claim.status == ClaimStatus.ACCEPTED, Claim.expires_at <= func.now())
             .group_by(Claim.hotel_id)
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     verified = _ids(
         conn,
@@ -162,9 +171,7 @@ def read_hotels(conn: Connection) -> list[HotelFacts]:
     costs: dict[uuid.UUID | None, Decimal] = dict(
         conn.execute(
             select(AgentRun.hotel_id, func.sum(AgentRun.cost_usd)).group_by(AgentRun.hotel_id)
-        )
-        .tuples()
-        .all()
+        ).all()
     )
 
     found: list[HotelFacts] = []
@@ -196,3 +203,161 @@ def read_hotels(conn: Connection) -> list[HotelFacts]:
             )
         )
     return found
+
+
+class CheckEvidence(FrozenModel):
+    """One verification of a claim. The page fields are None when it had no evidence page."""
+
+    claim_id: uuid.UUID
+    verdict: Verdict
+    rationale: str
+    url: str | None
+    excerpt: str | None
+
+
+class ClaimEvidence(FrozenModel):
+    """One claim, whatever its status, with its page and checks."""
+
+    id: uuid.UUID
+    entity_type: EntityType
+    entity_id: uuid.UUID
+    attribute: str
+    value: JsonValue
+    status: ClaimStatus
+    url: str
+    excerpt: str
+    checks: list[CheckEvidence]
+
+
+class DecisionEvidence(FrozenModel):
+    """One gate or reviewer decision."""
+
+    decision: Decision
+    hotel_confidence: Decimal
+    policy_version: str
+    decided_by: str
+    reasons: list[JsonValue]
+    created_at: datetime
+
+
+class Room(FrozenModel):
+    id: uuid.UUID
+    name: str
+    status: EntityStatus
+
+
+class Place(FrozenModel):
+    id: uuid.UUID
+    kind: PlaceKind
+    name: str
+    status: EntityStatus
+    walk_minutes: int | None
+
+
+class HotelEvidence(FrozenModel):
+    """Everything held about one hotel, retired claims and rejected rooms and places included."""
+
+    id: uuid.UUID
+    name: str
+    batch: str | None
+    status: HotelStatus
+    claims: list[ClaimEvidence]  # by attribute, oldest first
+    decisions: list[DecisionEvidence]  # oldest first
+    rooms: list[Room]
+    places: list[Place]
+    summary: SummaryDetail | None  # the published one
+    aspects: list[ThemeAspect]
+    open_items: list[ReviewItemRow]
+    cost_usd: Decimal
+
+
+def _claim_evidence(conn: Connection, hotel_id: uuid.UUID) -> list[ClaimEvidence]:
+    checks: defaultdict[uuid.UUID, list[CheckEvidence]] = defaultdict(list)
+    query = (
+        check_query(
+            Verification.claim_id,
+            Verification.verdict,
+            Verification.rationale,
+            Source.url,
+            Verification.evidence_excerpt.label("excerpt"),
+        )
+        .join(Claim, Claim.id == Verification.claim_id)
+        .where(Claim.hotel_id == hotel_id)
+        .order_by(Verification.created_at, Verification.id)
+    )
+    for row in conn.execute(query):
+        check = CheckEvidence.model_validate(row._mapping)
+        checks[check.claim_id].append(check)
+    query = (
+        claim_query(
+            Claim.id,
+            Claim.entity_type,
+            Claim.entity_id,
+            Claim.attribute,
+            Claim.value,
+            Claim.status,
+            Source.url,
+            Claim.evidence_excerpt.label("excerpt"),
+        )
+        .where(Claim.hotel_id == hotel_id)
+        .order_by(Claim.attribute, Claim.created_at, Claim.id)
+    )
+    return [
+        ClaimEvidence.model_validate({**row._mapping, "checks": checks.get(row.id, [])})
+        for row in conn.execute(query)
+    ]
+
+
+def read_hotel(conn: Connection, hotel_id: uuid.UUID) -> HotelEvidence | None:
+    """The hotel's evidence, or None if there is no such hotel."""
+    hotel = conn.execute(
+        select(Hotel.id, Hotel.name, Hotel.seed_batch.label("batch"), Hotel.status).where(
+            Hotel.id == hotel_id
+        )
+    ).one_or_none()
+    if hotel is None:
+        return None
+    decisions = conn.execute(
+        select(
+            OnboardingDecision.decision,
+            OnboardingDecision.hotel_confidence,
+            OnboardingDecision.policy_version,
+            OnboardingDecision.decided_by,
+            OnboardingDecision.reasons,
+            OnboardingDecision.created_at,
+        )
+        .where(OnboardingDecision.hotel_id == hotel_id)
+        .order_by(OnboardingDecision.id)
+    )
+    rooms = conn.execute(
+        select(RoomType.id, RoomType.name, RoomType.status)
+        .where(RoomType.hotel_id == hotel_id)
+        .order_by(RoomType.name)
+    )
+    places = conn.execute(
+        select(
+            NearbyPlace.id,
+            NearbyPlace.kind,
+            NearbyPlace.name,
+            NearbyPlace.status,
+            NearbyPlace.walk_minutes,
+        )
+        .where(NearbyPlace.hotel_id == hotel_id)
+        .order_by(NearbyPlace.kind, NearbyPlace.name)
+    )
+    cost = select(func.coalesce(func.sum(AgentRun.cost_usd), 0)).where(
+        AgentRun.hotel_id == hotel_id
+    )
+    return HotelEvidence.model_validate(
+        {
+            **hotel._mapping,
+            "claims": _claim_evidence(conn, hotel_id),
+            "decisions": [DecisionEvidence.model_validate(r._mapping) for r in decisions],
+            "rooms": [Room.model_validate(r._mapping) for r in rooms],
+            "places": [Place.model_validate(r._mapping) for r in places],
+            "summary": SummaryRepo(conn).published(hotel_id),
+            "aspects": AspectRepo(conn).for_hotel(hotel_id),
+            "open_items": [i for i in ReviewRepo(conn).open_items() if i.hotel_id == hotel_id],
+            "cost_usd": conn.execute(cost).scalar_one(),
+        }
+    )
