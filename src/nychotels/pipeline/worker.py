@@ -34,6 +34,7 @@ from nychotels.pipeline.roles import (
 )
 from nychotels.pipeline.system_step import SystemRunner
 from nychotels.sources.fetch_log import FetchMiss
+from nychotels.store.db import recover
 from nychotels.store.pipeline_repo import TaskRepo, TaskRow
 
 # every task would fail the same way: give the task back and stop the run
@@ -100,8 +101,9 @@ class Worker:
         )
         with self.engine.connect() as conn:
             set_context(conn, actor="worker", trace_id=current_trace_id())
+            ctx = self.context(conn)
             try:
-                outcome = await self.runners[task.agent_role].run(task_input, self.context(conn))
+                outcome = await self.runners[task.agent_role].run(task_input, ctx)
                 tasks = TaskRepo(conn)
                 if outcome.ok:
                     tasks.complete(task.id)
@@ -116,6 +118,8 @@ class Worker:
                 raise
             except Exception as e:  # one hotel's failure never fails the run
                 conn.rollback()
+                if ctx.log_conn is not None:  # a dead session must not fail every later task
+                    recover(ctx.log_conn)
                 error = f"{type(e).__name__}: {e}"[:MAX_ERROR_CHARS]
                 with self.engine.begin() as other:
                     status = TaskRepo(other).fail(task.id, error)

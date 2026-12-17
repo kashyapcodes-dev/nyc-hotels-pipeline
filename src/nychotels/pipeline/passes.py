@@ -18,7 +18,6 @@ from typing import Protocol
 from sqlalchemy import Connection, Engine
 
 from nychotels.domain.models import AgentRole
-from nychotels.domain.places import PlacesConfig
 from nychotels.domain.scope import Scope
 from nychotels.obs.logging import get_logger
 from nychotels.pipeline.airports import (
@@ -45,8 +44,8 @@ from nychotels.pipeline.scheduler import (
 from nychotels.pipeline.summaries import run_summary
 from nychotels.pipeline.taskqueue import enqueue_once
 from nychotels.pipeline.worker import FATAL
-from nychotels.settings import Settings, load_places
-from nychotels.sources.places import SnapshotsMissing, find_snapshots
+from nychotels.settings import Settings
+from nychotels.sources.places import PlacesSnapshots, SnapshotsMissing
 from nychotels.sources.ports import FetchPort
 from nychotels.store.hotel_repo import HotelRepo, HotelRow
 from nychotels.store.pipeline_repo import QueueRepo, QueueView
@@ -70,8 +69,7 @@ class PassHost(Protocol):
     @property
     def fetcher(self) -> FetchPort: ...
 
-    @property
-    def places_cfg(self) -> PlacesConfig | None: ...
+    def places_snapshots(self) -> PlacesSnapshots | SnapshotsMissing: ...
 
     @property
     def routing(self) -> Routing | None: ...
@@ -243,9 +241,7 @@ class PlacesPass(_BasePass):
         hotels = orch.due_hotels(QueueView.PLACES, state.scope)
         if not hotels:
             return []
-        found = find_snapshots(
-            orch.fetcher.store, orch.places_cfg or load_places(), orch.settings.places
-        )
+        found = orch.places_snapshots()
         if isinstance(found, SnapshotsMissing):
             state.report.places_note = (
                 "places: run hotels sources refresh-places (" + found.problems[0] + ")"

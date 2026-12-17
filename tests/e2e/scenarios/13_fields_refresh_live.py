@@ -19,7 +19,13 @@ from pathlib import Path
 
 import pytest
 from e2e.recording import model, scenario_db
-from e2e.scenario_registry import E2E_DIR, N_HOTELS, E2ERun, scenario
+from e2e.scenario_registry import (
+    E2E_DIR,
+    N_HOTELS,
+    E2ERun,
+    published_seed_slugs,
+    scenario,
+)
 from pass_skips import skip_passes
 from sqlalchemy import text
 
@@ -47,11 +53,11 @@ def test_fields_refresh_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e2
             published_before = set(
                 c.execute(text("SELECT slug FROM core.hotels WHERE status = 'published'")).scalars()
             )
+            picked = published_seed_slugs(c)[:N_HOTELS]
         if not published_before:
             pytest.fail("no published hotels in the development database", pytrace=False)
         assert len(seed_slugs) == 20
 
-        picked = [s for s in seed_slugs if s in published_before][:N_HOTELS]
         for slug in picked:  # scoped: never a run over the whole copy
             summary = rec.run(f"run-{slug}", RunOptions(hotel=slug))
             assert not summary.failed, summary.failed
