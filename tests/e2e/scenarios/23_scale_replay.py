@@ -61,7 +61,10 @@ def test_scale_replay(engine: Engine, tmp_path: Path, e2e: E2ERun) -> None:
     html = page.text
     assert "<td>fx1</td><td>3</td>" in html  # funnel row: 3 loaded
     assert "3.00" in html  # cost: three $1 explorer runs
-    assert "fx1" in html.split("Human claims per published hotel</h2>")[1].split("</section>")[0]
+    assert (
+        "fx1"
+        in html.split("Published hotels: first-pass or human claim</h2>")[1].split("</section>")[0]
+    )
     for name in NAMES:
         assert name not in html and name.lower().replace(" ", "-") not in html
 

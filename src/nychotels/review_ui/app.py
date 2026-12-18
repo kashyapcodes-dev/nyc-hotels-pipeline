@@ -184,9 +184,8 @@ def create_app(
             d = dashboard.build(conn, eval_results)
         figs = {
             "funnel": charts.render_stacked(d.funnel_chart()),
-            "claims": charts.render_line(d.claims_chart()),
-            "first_pass": charts.render_bar(d.first_pass_chart()),
-            "verification": charts.render_stacked(d.verification_chart()),
+            "first_pass": charts.render_bars(d.first_pass_split_chart(), "fig-first-pass"),
+            "verification": charts.render_bars(d.verification_chart(), "fig-verification"),
             "cost": charts.render_bar(d.cost_chart()),
             "latency": charts.render_bar(d.latency_chart()),
         }

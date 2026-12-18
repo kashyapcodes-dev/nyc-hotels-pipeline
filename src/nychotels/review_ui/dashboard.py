@@ -16,7 +16,7 @@ from pathlib import Path
 from sqlalchemy import Connection, text
 
 from nychotels.paths import PROJECT_ROOT
-from nychotels.review_ui.charts import Chart, Datum, StackedChart, StackRow
+from nychotels.review_ui.charts import BarRow, BarsChart, Chart, Datum, Seg, StackedChart, StackRow
 
 EVAL_LATEST = PROJECT_ROOT / "evals" / "results" / "latest.json"
 BATCH_ORDER = ("seed20", "b1", "b2", "b3", "b4")
@@ -102,38 +102,63 @@ class Dashboard:
             ],
         )
 
-    def claims_chart(self) -> Chart:
-        return Chart(
-            "Human claims per published hotel",
-            "Human claims divided by published hotels, by batch. Batches not yet run are omitted.",
-            [
-                Datum(k.batch, k.claims_per_published, _order(k.batch))
-                for k in self.kpis
-                if k.claims_per_published is not None
-            ],
+    def first_pass_split_chart(self) -> BarsChart:
+        """Per batch: published hotels with no human claim vs those that needed one.
+
+        The view exposes only the rounded rate, so the count is round(rate x published);
+        batches with nothing published or no rate are left out, never zero.
+        """
+        rows = []
+        for k in self.kpis:
+            if not k.published or k.first_pass_rate is None:
+                continue
+            first = min(k.published, round(k.first_pass_rate * k.published))
+            rows.append(
+                BarRow(
+                    f"{k.batch} ({k.published} published)",
+                    (
+                        Seg("first-pass", first, tip=f"{k.batch}: {first} published first-pass"),
+                        Seg(
+                            "needed a human claim",
+                            k.published - first,
+                            tip=f"{k.batch}: {k.published - first} published needed a human claim",
+                        ),
+                    ),
+                )
+            )
+        return BarsChart(
+            "Published hotels: first-pass or human claim",
+            "Per batch, published hotels split into first-pass (no human claim) and those that "
+            "needed a human claim, as a share of published. Batches with none published are omitted.",
+            rows,
+            share=True,
+            series=("first-pass", "needed a human claim"),
         )
 
-    def first_pass_chart(self) -> Chart:
-        return Chart(
-            "First-pass publish rate",
-            "Share of published hotels that needed no human claim, by batch.",
-            [
-                Datum(k.batch, k.first_pass_rate * 100, _order(k.batch))
-                for k in self.kpis
-                if k.first_pass_rate is not None
-            ],
-            unit="%",
+    def verification_chart(self) -> BarsChart:
+        names = ("supports", "contradicts", "inconclusive")
+        ranked = sorted(
+            (v for v in self.verification if v.total > 0),
+            key=lambda v: (-(v.contradicts + v.inconclusive) / v.total, v.attribute),
         )
-
-    def verification_chart(self) -> StackedChart:
-        return StackedChart(
+        return BarsChart(
             "Verification outcomes per field",
-            "Verifications per attribute: supports, contradicts, inconclusive.",
-            ("supports", "contradicts", "inconclusive"),
+            "Per attribute, the share of verifications that support, contradict or are "
+            "inconclusive, sorted by contradicts plus inconclusive, highest first.",
             [
-                StackRow(v.attribute, (v.supports, v.contradicts, v.inconclusive))
-                for v in self.verification
+                BarRow(
+                    f"{v.attribute} ({v.total})",
+                    tuple(
+                        Seg(n, c, tip=f"{v.attribute}: {c} {n}")
+                        for n, c in zip(
+                            names, (v.supports, v.contradicts, v.inconclusive), strict=True
+                        )
+                    ),
+                )
+                for v in ranked
             ],
+            share=True,
+            series=names,
         )
 
     def cost_chart(self) -> Chart:

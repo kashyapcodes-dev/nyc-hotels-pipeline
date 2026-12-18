@@ -8,6 +8,7 @@ hotels), so a trend is reported, not guaranteed; batches not yet run are left ou
 
 <section>
 <h2>Funnel per batch</h2>
+<p class="muted">How many hotels each batch loaded and where they ended up.</p>
 {{ figs.funnel }}
 <table><tr><th>batch</th><th>loaded</th><th>published</th><th>needs review</th><th>rejected</th><th>other</th></tr>
 {% for r in d.funnel %}<tr><td>{{ r.batch }}</td><td>{{ r.loaded }}</td><td>{{ r.published }}</td><td>{{ r.needs_review }}</td><td>{{ r.rejected }}</td><td>{{ r.other }}</td></tr>
@@ -15,23 +16,17 @@ hotels), so a trend is reported, not guaranteed; batches not yet run are left ou
 </section>
 
 <section>
-<h2>Human claims per published hotel</h2>
-{{ figs.claims }}
-<table><tr><th>batch</th><th>published</th><th>human claims</th><th>per published</th></tr>
-{% for k in d.kpis %}<tr><td>{{ k.batch }}</td><td>{{ k.published }}</td><td>{{ k.human_claims }}</td><td>{{ "%.3f"|format(k.claims_per_published) if k.claims_per_published is not none else "–" }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">no data yet</td></tr>{% endfor %}</table>
-</section>
-
-<section>
-<h2>First-pass publish rate</h2>
+<h2>Published hotels: first-pass or human claim</h2>
+<p class="muted">Per batch, published hotels that needed no human claim against those that did; claims per published hotel are in the table.</p>
 {{ figs.first_pass }}
-<table><tr><th>batch</th><th>rate</th></tr>
-{% for k in d.kpis %}<tr><td>{{ k.batch }}</td><td>{{ "%.1f"|format(k.first_pass_rate * 100) ~ "%" if k.first_pass_rate is not none else "–" }}</td></tr>
-{% else %}<tr><td colspan="2" class="muted">no data yet</td></tr>{% endfor %}</table>
+<table><tr><th>batch</th><th>published</th><th>human claims</th><th>per published</th><th>first-pass rate</th></tr>
+{% for k in d.kpis %}<tr><td>{{ k.batch }}</td><td>{{ k.published }}</td><td>{{ k.human_claims }}</td><td>{{ "%.3f"|format(k.claims_per_published) if k.claims_per_published is not none else "–" }}</td><td>{{ "%.1f"|format(k.first_pass_rate * 100) ~ "%" if k.first_pass_rate is not none else "–" }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">no data yet</td></tr>{% endfor %}</table>
 </section>
 
 <section>
 <h2>Verification outcomes per field</h2>
+<p class="muted">How often checks support or contradict each field; the least reliable fields come first.</p>
 {{ figs.verification }}
 <table><tr><th>field</th><th>supports</th><th>contradicts</th><th>inconclusive</th><th>total</th></tr>
 {% for v in d.verification %}<tr><td>{{ v.attribute }}</td><td>{{ v.supports }}</td><td>{{ v.contradicts }}</td><td>{{ v.inconclusive }}</td><td>{{ v.total }}</td></tr>
@@ -40,6 +35,7 @@ hotels), so a trend is reported, not guaranteed; batches not yet run are left ou
 
 <section>
 <h2>Cost per published hotel</h2>
+<p class="muted">Agent run cost divided by published hotels, per batch.</p>
 {{ figs.cost }}
 <table><tr><th>batch</th><th>published</th><th>cost (USD)</th><th>per published (USD)</th></tr>
 {% for c in d.cost %}<tr><td>{{ c.batch }}</td><td>{{ c.published }}</td><td>{{ "%.2f"|format(c.cost_usd) }}</td><td>{{ "%.2f"|format(c.per_published_usd) if c.per_published_usd is not none else "–" }}</td></tr>
@@ -49,6 +45,7 @@ hotels), so a trend is reported, not guaranteed; batches not yet run are left ou
 
 <section>
 <h2>p95 latency per role</h2>
+<p class="muted">How long the slowest 5% of agent runs take, per role.</p>
 {{ figs.latency }}
 <table><tr><th>role</th><th>runs</th><th>p95 (s)</th></tr>
 {% for r in d.latency %}<tr><td>{{ r.role }}</td><td>{{ r.runs }}</td><td>{{ "%.2f"|format(r.p95_s) }}</td></tr>
@@ -57,6 +54,7 @@ hotels), so a trend is reported, not guaranteed; batches not yet run are left ou
 
 <section>
 <h2>Current eval pass rates</h2>
+<p class="muted">Share of cases each eval suite passes in the latest run.</p>
 <table><tr><th>suite</th><th>pass rate</th></tr>
 {% for e in d.evals %}<tr><td>{{ e.suite }}</td><td>{{ "%.1f"|format(e.pass_rate_pct) }}%</td></tr>
 {% else %}<tr><td colspan="2" class="muted">no data yet</td></tr>{% endfor %}</table>
