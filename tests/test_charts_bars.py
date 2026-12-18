@@ -72,3 +72,42 @@ def test_title_and_desc_present_and_deterministic():
     svg = render_bars(_chart(), "u")
     assert '<title id="u-t">T</title>' in svg and '<desc id="u-d">D</desc>' in svg
     assert svg == render_bars(_chart(), "u")
+
+
+SIX = ("accepted", "verified", "conflicted", "insufficient", "pending", "none")
+
+
+def _six() -> BarsChart:
+    segs = [Seg(n, 1, None, n) for n in SIX]
+    return BarsChart("T", "D", [BarRow("a", segs)], series=SIX)
+
+
+def test_six_series_distinct_classes_in_legend_and_segments() -> None:
+    svg = render_bars(_six(), "u")
+    legend = re.findall(r'<rect class="(s\d)" x="\d+" y="[\d.]+" width="12"', svg)
+    segs = re.findall(r'<rect class="(s\d)" x="[\d.]+" y="[\d.]+" width="[\d.]+" height="18"', svg)
+    assert legend == segs == [f"s{k}" for k in range(6)]
+
+
+def test_six_series_legend_inside_viewbox() -> None:
+    svg = render_bars(_six(), "u")
+    m = re.search(r'viewBox="0 0 640 (\d+)"', svg)
+    assert m
+    height = int(m.group(1))
+    for x, y, label in re.findall(
+        r'<rect class="s\d" x="(\d+)" y="([\d.]+)" width="12" height="12"/><text [^>]*>([^<]+)<',
+        svg,
+    ):
+        assert int(x) + 18 + 7 * len(label) < 640
+        assert float(y) + 12 < height
+
+
+def test_six_series_css_light_and_dark() -> None:
+    from pathlib import Path
+
+    css = Path("src/nychotels/review_ui/templates/base.html").read_text()
+    for k in range(6):
+        assert f"svg .s{k} " in css
+    for k in range(5):
+        assert f':root[data-theme="dark"] svg .s{k} ' in css
+    assert ':root[data-theme="dark"] svg .s5 ' in css

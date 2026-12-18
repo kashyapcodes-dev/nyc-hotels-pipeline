@@ -3,7 +3,7 @@
 `render_bar`, `render_line` and `render_stacked` take frozen dataclasses of labels and numbers
 and return one `<svg>`. No JS, no external URL, no timestamps or ids: the bytes depend only on
 the data (inputs are sorted by `(order, label)`), numbers print as `{:.2f}`, colors are CSS
-classes (`s0`..`s3`, `axis`, `grid`) that the page styles for light and dark. Every label is
+classes (`s0`..`s5`, `axis`, `grid`) that the page styles for light and dark. Every label is
 escaped. An empty series draws a "no data yet" figure. Each figure has `<title>` and `<desc>`;
 the page adds a data table beside it.
 """
@@ -76,6 +76,30 @@ def _scale(top: float) -> float:
     return top if top > 0 else 1.0
 
 
+NSERIES = 6  # distinct colour classes s0..s5
+LEGEND_ROW = 18
+CHAR_W = 7  # label width estimate, px
+
+
+def _legend(series: Sequence[str]) -> tuple[str, int]:
+    """Legend entries wrapped into rows inside WIDTH; returns (svg, height)."""
+    if not series:
+        return "", 0
+    out: list[str] = []
+    x, r = PAD_L, 0
+    for k, name in enumerate(series):
+        w = 18 + CHAR_W * len(name) + 14
+        if x > PAD_L and x + w > WIDTH - PAD_R:
+            x, r = PAD_L, r + 1
+        y = PAD_T - 4 + r * LEGEND_ROW
+        out.append(
+            f'<rect class="s{k % NSERIES}" x="{x}" y="{y}" width="12" height="12"/>'
+            f'<text class="axis" x="{x + 18}" y="{y + 10}">{escape(name)}</text>'
+        )
+        x += w
+    return "".join(out), 4 + (r + 1) * LEGEND_ROW
+
+
 def render_bar(chart: Chart) -> str:
     """Horizontal bars, one per datum; the value is printed at the bar's end."""
     data = _sorted(chart.data)
@@ -104,18 +128,14 @@ def render_stacked(chart: StackedChart) -> str:
     if not rows:
         return _empty(chart.title, chart.desc)
     row = 28
-    height = PAD_T + 22 + row * len(rows) + PAD_B // 2
+    leg, legend = _legend(chart.series)
+    height = PAD_T + legend + row * len(rows) + PAD_B // 2
     top = _scale(max(sum(r.parts) for r in rows))
     span = WIDTH - PAD_L - PAD_R
     out = [_open(chart.title, chart.desc, height)]
-    for k, name in enumerate(chart.series):
-        x = PAD_L + k * 130
-        out.append(
-            f'<rect class="s{k % 4}" x="{x}" y="{PAD_T - 4}" width="12" height="12"/>'
-            f'<text class="axis" x="{x + 18}" y="{PAD_T + 6}">{escape(name)}</text>'
-        )
+    out.append(leg)
     for i, r in enumerate(rows):
-        y = PAD_T + 22 + i * row
+        y = PAD_T + legend + i * row
         out.append(
             f'<text class="axis" x="{PAD_L - 8}" y="{_n(y + 15)}" text-anchor="end">{escape(r.label)}</text>'
         )
@@ -124,7 +144,7 @@ def render_stacked(chart: StackedChart) -> str:
             w = max(v, 0.0) / top * span
             if w > 0:
                 out.append(
-                    f'<rect class="s{k % 4}" x="{_n(x)}" y="{_n(y + 3)}" width="{_n(w)}" height="18">'
+                    f'<rect class="s{k % NSERIES}" x="{_n(x)}" y="{_n(y + 3)}" width="{_n(w)}" height="18">'
                     f"<title>{escape(chart.series[k])}: {_n(v)}</title></rect>"
                 )
             x += w
@@ -209,7 +229,7 @@ def render_bars(chart: BarsChart, uid: str) -> str:
             .replace('aria-labelledby="t d"', f'aria-labelledby="{t} {d}"')
         )
     row = 28
-    legend = 22 if chart.series else 0
+    leg, legend = _legend(chart.series)
     height = PAD_T + legend + row * len(chart.rows) + PAD_B // 2
     span = WIDTH - PAD_L - PAD_R
     totals = [sum(max(s.value, 0.0) for s in r.segs) for r in chart.rows]
@@ -220,12 +240,7 @@ def render_bars(chart: BarsChart, uid: str) -> str:
         .replace('id="d"', f'id="{d}"')
         .replace('aria-labelledby="t d"', f'aria-labelledby="{t} {d}"')
     ]
-    for k, name in enumerate(chart.series):
-        x = PAD_L + k * 130
-        out.append(
-            f'<rect class="s{k % 4}" x="{x}" y="{PAD_T - 4}" width="12" height="12"/>'
-            f'<text class="axis" x="{x + 18}" y="{PAD_T + 6}">{escape(name)}</text>'
-        )
+    out.append(leg)
     for i, r in enumerate(chart.rows):
         y = PAD_T + legend + i * row
         label = f'<text class="axis" x="{PAD_L - 8}" y="{_n(y + 15)}" text-anchor="end">{escape(r.label)}</text>'
@@ -237,7 +252,7 @@ def render_bars(chart: BarsChart, uid: str) -> str:
                 continue
             w = s.value / denom * span
             rect = (
-                f'<rect class="s{k % 4}" x="{_n(x)}" y="{_n(y + 3)}" width="{_n(w)}" height="18">'
+                f'<rect class="s{k % NSERIES}" x="{_n(x)}" y="{_n(y + 3)}" width="{_n(w)}" height="18">'
                 f"<title>{escape(s.tip)}</title></rect>"
             )
             out.append(f'<a href="{escape(s.href)}">{rect}</a>' if s.href else rect)
