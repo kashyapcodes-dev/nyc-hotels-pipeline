@@ -1,5 +1,5 @@
 """Data and figures for the local `/dashboard` (spec 23): aggregate `ops.v_dash_*` views read as
-`app_pipeline`, plus suite pass rates from `evals/results/latest.json`.
+`app_pipeline`, plus the eval suites table from `evals/results/latest.json`.
 
 Nothing here carries a hotel id, slug, name, claim value or text: the views are aggregate by
 construction and this module reads only their columns. Batches that have not run are absent
@@ -19,6 +19,7 @@ from nychotels.paths import PROJECT_ROOT
 from nychotels.review_ui.charts import BarRow, BarsChart, Chart, Datum, Seg, StackedChart, StackRow
 
 EVAL_LATEST = PROJECT_ROOT / "evals" / "results" / "latest.json"
+DASH = "\u2013"  # shown for a value the results file lacks
 BATCH_ORDER = ("seed20", "b1", "b2", "b3", "b4")
 
 
@@ -76,7 +77,10 @@ class LatencyRow:
 @dataclass(frozen=True)
 class EvalRow:
     suite: str
-    pass_rate_pct: float
+    passed: int
+    cases: int
+    threshold: str
+    mode: str
 
 
 @dataclass(frozen=True)
@@ -185,11 +189,22 @@ class Dashboard:
 def _evals(path: Path) -> list[EvalRow]:
     if not path.is_file():
         return []
-    suites = json.loads(path.read_text()).get("suites", [])
-    return sorted(
-        (EvalRow(str(s["suite"]), float(s["pass_rate"]) * 100) for s in suites),
-        key=lambda e: e.suite,
-    )
+    doc = json.loads(path.read_text())
+    mode = str(doc.get("mode") or DASH)
+    rows = []
+    for s in doc.get("suites", []):
+        cases = s.get("cases") or []
+        t = s.get("threshold")
+        rows.append(
+            EvalRow(
+                str(s["suite"]),
+                sum(1 for c in cases if c.get("passed")),
+                len(cases),
+                DASH if t is None else f"{float(t):g}",
+                mode,
+            )
+        )
+    return sorted(rows, key=lambda e: e.suite)
 
 
 def build(conn: Connection, eval_results: Path = EVAL_LATEST) -> Dashboard:

@@ -53,10 +53,10 @@ hotels), so a trend is reported, not guaranteed; batches not yet run are left ou
 </section>
 
 <section>
-<h2>Current eval pass rates</h2>
-<p class="muted">Share of cases each eval suite passes in the latest run.</p>
-<table><tr><th>suite</th><th>pass rate</th></tr>
-{% for e in d.evals %}<tr><td>{{ e.suite }}</td><td>{{ "%.1f"|format(e.pass_rate_pct) }}%</td></tr>
-{% else %}<tr><td colspan="2" class="muted">no data yet</td></tr>{% endfor %}</table>
+<h2>Eval suites</h2>
+<p class="muted">What this shows: for each eval suite in the latest run, how many cases passed, the pass threshold, and whether the run replayed recordings or called live models.</p>
+<table><tr><th>suite</th><th>cases passed</th><th>threshold</th><th>run mode</th></tr>
+{% for e in d.evals %}<tr><td>{{ e.suite }}</td><td>{{ e.passed }} of {{ e.cases }}</td><td>{{ e.threshold }}</td><td>{{ e.mode }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">no eval results recorded</td></tr>{% endfor %}</table>
 </section>
 {% endblock %}
