@@ -83,13 +83,53 @@ def test_ac25_no_external_url(engine: Engine, tmp_path: Path) -> None:
         assert Refs(client.get(p).text).external == [], p
 
 
-def test_ac25_no_dependency_change() -> None:
-    ref = subprocess.run(["git", "rev-parse", "--verify", "main"], cwd=REPO, capture_output=True)
-    assert ref.returncode == 0, "main ref missing"
-    diff = subprocess.run(
-        ["git", "diff", "--quiet", "main", "--", "pyproject.toml", "uv.lock"], cwd=REPO
+BASELINE_REFS = ("origin/main", "main")
+
+
+def baseline_ref(repo: Path) -> str | None:
+    """First of origin/main, main that exists in `repo`; None when neither does."""
+    for ref in BASELINE_REFS:
+        found = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+            cwd=repo,
+            capture_output=True,
+        )
+        if found.returncode == 0:
+            return ref
+    return None
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        cwd=repo,
+        check=True,
+        capture_output=True,
     )
-    assert diff.returncode == 0, "pyproject.toml or uv.lock differs from main"
+
+
+def test_ac25_baseline_ref_missing_is_none(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q", "-b", "feature")
+    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "x")
+    assert baseline_ref(tmp_path) is None
+
+
+def test_ac25_baseline_ref_prefers_origin_main(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "x")
+    assert baseline_ref(tmp_path) == "main"
+    _git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert baseline_ref(tmp_path) == "origin/main"
+
+
+def test_ac25_no_dependency_change() -> None:
+    ref = baseline_ref(REPO)
+    if ref is None:
+        pytest.skip("no origin/main or main ref in this checkout; dependency diff not checkable")
+    diff = subprocess.run(
+        ["git", "diff", "--quiet", ref, "--", "pyproject.toml", "uv.lock"], cwd=REPO
+    )
+    assert diff.returncode == 0, f"pyproject.toml or uv.lock differs from {ref}"
 
 
 def test_ac25_pages_are_read_only(engine: Engine, tmp_path: Path) -> None:

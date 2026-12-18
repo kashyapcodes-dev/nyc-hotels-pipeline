@@ -105,7 +105,7 @@ def test_six_series_legend_inside_viewbox() -> None:
 def test_six_series_css_light_and_dark() -> None:
     from pathlib import Path
 
-    css = Path("src/nychotels/review_ui/templates/base.html").read_text()
+    css = (Path(__file__).parent.parent / "src/nychotels/review_ui/templates/base.html").read_text()
     for k in range(6):
         assert f"svg .s{k} " in css
     for k in range(5):
