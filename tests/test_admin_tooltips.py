@@ -123,7 +123,9 @@ def test_ac17_count_links_say_which_list(pages: dict[str, str]) -> None:
     links = [
         c
         for c in Tags(pages["dashboard"]).cells
-        if c[0] == "a" and "/hotels?" in (c[1].get("href") or "")
+        if c[0] == "a"
+        and "/hotels?" in (c[1].get("href") or "")
+        and c[2].isdigit()  # not svg segments
     ]
     assert links
     for _, attrs, _ in links:

@@ -33,7 +33,7 @@ from nychotels.harness.llm_cli import cli_backend_selected, make_llm
 from nychotels.harness.tracing import trace_url
 from nychotels.pipeline import review
 from nychotels.pipeline.review import Resolution, ReviewDeps, ReviewError, check_serve
-from nychotels.review_ui import charts, dashboard, inventory
+from nychotels.review_ui import charts, dashboard, inventory, overview_charts
 from nychotels.review_ui import help as help_text
 from nychotels.review_ui.security import CSRF_COOKIE, Csrf, LoopbackOnly, csrf_guard
 from nychotels.settings import load_env_file, load_settings
@@ -174,6 +174,7 @@ def create_app(
             o=o,
             states=list(inventory.State),
             no_batch=inventory.NO_BATCH,
+            figs=overview_charts.figures(o, hotels_url),
         )
 
     @app.get("/dashboard/batches", response_class=HTMLResponse)

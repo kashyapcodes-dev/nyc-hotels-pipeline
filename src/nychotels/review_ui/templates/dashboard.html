@@ -8,6 +8,7 @@
 {% macro entities(id, title, noun, table) %}
 <section id="{{ id }}">
 <h2>{{ title }}</h2>
+{{ figs[id] }}
 <p title="{{ tip('entities.count') }}">{{ table.total }} {{ noun }} in {{ table.hotels }} hotels (with at least one).</p>
 <p class="muted">{{ best_state_help }}</p>
 <table><tr><th title="{{ tip('attribute.column') }}">attribute</th>{% for s in states %}<th title="{{ tip('state.' ~ s.value) }}">{{ s.value }}</th>{% endfor %}</tr>
@@ -46,6 +47,7 @@
 <div class="columns">
 <section id="funnel">
 <h2>Funnel</h2>
+{{ figs.funnel }}
 <table><tr><th title="{{ tip('funnel.stage') }}">stage</th><th title="{{ tip('funnel.hotels') }}">hotels</th><th title="{{ tip('funnel.pct') }}">% of loaded</th><th title="{{ tip('funnel.drop') }}">drop</th></tr>
 {% set stages = ["loaded", "has claims", "has verifications", "gate decided", "published"] %}
 {% for row in o.funnel %}<tr><td title="{{ tip('stage.' ~ stages[row.stage]) }}">{{ stages[row.stage] }}</td><td>{{ hotels(row.count, "reached " ~ stages[row.stage]) }}</td><td>{{ pct(row.pct) }}</td><td>{{ row.drop if row.drop is not none else "–" }}</td></tr>
@@ -53,6 +55,7 @@
 </section>
 <section id="statuses">
 <h2>Current status</h2>
+{{ figs.statuses }}
 <table><tr><th title="{{ tip('status.column') }}">status</th><th title="{{ tip('status.hotels') }}">hotels</th></tr>
 {% for status, count in o.statuses.items() %}<tr><td title="{{ tip('status.' ~ status.value) }}">{{ status.value }}</td><td>{{ hotels(count, "status " ~ status.value) }}</td></tr>
 {% endfor %}</table>
@@ -61,6 +64,7 @@
 
 <section id="hotel-attributes">
 <h2>Hotel attributes by best state</h2>
+{{ figs.hotel }}
 <p class="muted">{{ best_state_help }}</p>
 <table><tr><th title="{{ tip('attribute.column') }}">attribute</th>{% for s in states %}<th title="{{ tip('state.' ~ s.value) }}">{{ s.value }}</th>{% endfor %}</tr>
 {% for row in o.hotel_table %}<tr><td title="{{ tip('attribute.row', row.attribute) }}">{{ row.attribute }}{{ required(row) }}</td>{% for s in states %}<td>{{ hotels(row.cells[s], row.attribute ~ " best state " ~ s.value) }}</td>{% endfor %}</tr>
