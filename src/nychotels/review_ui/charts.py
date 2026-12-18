@@ -169,3 +169,77 @@ def render_line(chart: Chart) -> str:
             f'<text class="axis" x="{_n(x)}" y="{_n(base + 18)}" text-anchor="middle">{escape(d.label)}</text>'
         )
     return "".join(out) + "</svg>"
+
+
+@dataclass(frozen=True)
+class Seg:
+    label: str
+    value: float
+    href: str | None = None
+    tip: str = ""
+
+
+@dataclass(frozen=True)
+class BarRow:
+    label: str
+    segs: Sequence[Seg]
+    href: str | None = None
+
+
+@dataclass(frozen=True)
+class BarsChart:
+    title: str
+    desc: str
+    rows: Sequence[BarRow]
+    share: bool = False  # True: each row is scaled to 100%
+    series: Sequence[str] = ()
+
+
+def render_bars(chart: BarsChart, uid: str) -> str:
+    """Horizontal segmented bars, one per row; `uid` prefixes the title/desc ids.
+
+    Segments with value > 0 only; one with an href is wrapped in `<a>`. Row order is kept.
+    """
+    t, d = f"{uid}-t", f"{uid}-d"
+    if not chart.rows:
+        return (
+            _empty(chart.title, chart.desc)
+            .replace('id="t"', f'id="{t}"')
+            .replace('id="d"', f'id="{d}"')
+            .replace('aria-labelledby="t d"', f'aria-labelledby="{t} {d}"')
+        )
+    row = 28
+    legend = 22 if chart.series else 0
+    height = PAD_T + legend + row * len(chart.rows) + PAD_B // 2
+    span = WIDTH - PAD_L - PAD_R
+    totals = [sum(max(s.value, 0.0) for s in r.segs) for r in chart.rows]
+    top = _scale(max(totals))
+    out = [
+        _open(chart.title, chart.desc, height)
+        .replace('id="t"', f'id="{t}"')
+        .replace('id="d"', f'id="{d}"')
+        .replace('aria-labelledby="t d"', f'aria-labelledby="{t} {d}"')
+    ]
+    for k, name in enumerate(chart.series):
+        x = PAD_L + k * 130
+        out.append(
+            f'<rect class="s{k % 4}" x="{x}" y="{PAD_T - 4}" width="12" height="12"/>'
+            f'<text class="axis" x="{x + 18}" y="{PAD_T + 6}">{escape(name)}</text>'
+        )
+    for i, r in enumerate(chart.rows):
+        y = PAD_T + legend + i * row
+        label = f'<text class="axis" x="{PAD_L - 8}" y="{_n(y + 15)}" text-anchor="end">{escape(r.label)}</text>'
+        out.append(f'<a href="{escape(r.href)}">{label}</a>' if r.href else label)
+        denom = _scale(totals[i]) if chart.share else top
+        x = float(PAD_L)
+        for k, s in enumerate(r.segs):
+            if s.value <= 0:
+                continue
+            w = s.value / denom * span
+            rect = (
+                f'<rect class="s{k % 4}" x="{_n(x)}" y="{_n(y + 3)}" width="{_n(w)}" height="18">'
+                f"<title>{escape(s.tip)}</title></rect>"
+            )
+            out.append(f'<a href="{escape(s.href)}">{rect}</a>' if s.href else rect)
+            x += w
+    return "".join(out) + "</svg>"
