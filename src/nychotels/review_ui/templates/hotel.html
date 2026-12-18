@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ h.name }}{% endblock %}
+{% block body %}
+{% macro source(url) %}{% if url is web_url %}<a href="{{ url }}" rel="noopener noreferrer"><code>{{ url }}</code></a>{% else %}<code>{{ url }}</code>{% endif %}{% endmacro %}
+<h1>{{ h.name }}</h1>
+<p class="muted"><span title="{{ tip('hotel.stat.status') }}">status {{ h.status.value }}</span> · <span title="{{ tip('hotel.stat.batch') }}">batch {{ h.batch or "–" }}</span> · <span title="{{ tip('hotel.stat.cost') }}">total agent cost ${{ "%.2f"|format(h.cost_usd) }}</span></p>
+
+<h2>Attributes</h2>
+<p class="muted">{{ best_state_help }}</p>
+<table>
+<tr><th title="{{ tip('hotel.attribute') }}">attribute</th><th title="{{ tip('hotel.best_state') }}">best state</th><th title="{{ tip('hotel.accepted_value') }}">accepted value</th></tr>
+{% for f in fields %}
+<tr><td title="{{ tip('attribute.row', f.attribute) }}">{{ f.attribute }}</td><td title="{{ tip('state.' ~ f.state.value) }}">{{ f.state.value }}</td><td>{% if f.accepted %}<code>{{ f.accepted.value|json }}</code>{% else %}–{% endif %}</td></tr>
+{% endfor %}
+</table>
+
+<h2>Claims</h2>
+{% for g in groups %}
+<h3>{{ g.entity }} · {{ g.attribute }}</h3>
+<div class="claims">
+{% for c in g.claims %}
+  <div class="card">
+    <p><strong><code>{{ c.value|json }}</code></strong> <span class="badge">{{ c.status.value }}</span></p>
+    <p>{{ source(c.url) }}</p>
+    <div class="excerpt">{{ c.excerpt }}</div>
+    {% if c.checks %}
+    <ul>
+    {% for k in c.checks %}
+      <li>{{ k.verdict.value }}{% if k.url %} · {{ source(k.url) }}{% endif %}
+        {% if k.excerpt %}<div class="excerpt">{{ k.excerpt }}</div>{% endif %}
+        <div class="muted">{{ k.rationale }}</div></li>
+    {% endfor %}
+    </ul>
+    {% else %}<p class="muted">No verifications.</p>{% endif %}
+  </div>
+{% endfor %}
+</div>
+{% else %}
+<p>No claims.</p>
+{% endfor %}
+
+<h2>Gate decisions</h2>
+{% if h.decisions %}
+<table>
+<tr><th title="{{ tip('hotel.gate.when') }}">when (UTC)</th><th title="{{ tip('hotel.gate.decision') }}">decision</th><th title="{{ tip('hotel.gate.confidence') }}">confidence</th><th title="{{ tip('hotel.gate.policy') }}">policy</th><th title="{{ tip('hotel.gate.by') }}">by</th><th title="{{ tip('hotel.gate.reasons') }}">reasons</th></tr>
+{% for d in h.decisions %}
+<tr><td class="nowrap">{{ d.created_at|utc }}</td><td>{{ d.decision.value }}</td><td>{{ d.hotel_confidence }}</td>
+  <td>{{ d.policy_version }}</td><td>{{ d.decided_by }}</td><td>{% if d.reasons %}<code>{{ d.reasons|json }}</code>{% else %}–{% endif %}</td></tr>
+{% endfor %}
+</table>
+{% else %}<p>No gate decisions.</p>{% endif %}
+
+<h2>Rooms</h2>
+{% if h.rooms %}
+<ul>{% for r in h.rooms %}<li>{{ r.name }} · {{ r.status.value }}</li>{% endfor %}</ul>
+{% else %}<p>No rooms.</p>{% endif %}
+
+<h2>Places</h2>
+{% if h.places %}
+<ul>{% for p in h.places %}<li>{{ p.name }} · {{ p.kind.value }} · {{ p.status.value }}{% if p.walk_minutes is not none %} · {{ p.walk_minutes }} min walk{% endif %}</li>{% endfor %}</ul>
+{% else %}<p>No places.</p>{% endif %}
+
+<h2>Summary</h2>
+{% if h.summary %}
+<ul>{% for s in h.summary.statements %}<li><span class="muted">{{ s.section }}:</span> {{ s.text }}</li>{% endfor %}</ul>
+{% else %}<p>No summary.</p>{% endif %}
+
+<h2>Review aspects</h2>
+{% if h.aspects %}
+<table>
+<tr><th title="{{ tip('hotel.aspect.theme') }}">theme</th><th title="{{ tip('hotel.aspect.positive') }}">positive</th><th title="{{ tip('hotel.aspect.negative') }}">negative</th><th title="{{ tip('hotel.aspect.neutral') }}">neutral</th><th title="{{ tip('hotel.aspect.sources') }}">sources</th><th title="{{ tip('hotel.aspect.flag') }}"></th></tr>
+{% for a in h.aspects %}
+<tr><td>{{ a.theme.value }}</td><td>{{ a.positive }}</td><td>{{ a.negative }}</td><td>{{ a.neutral }}</td><td>{{ a.sources }}</td>
+  <td>{% if a.contested %}<span class="badge">contested</span>{% endif %}</td></tr>
+{% endfor %}
+</table>
+{% else %}<p>No review aspects.</p>{% endif %}
+
+<h2>Open review items</h2>
+{% if h.open_items %}
+<ul>{% for i in h.open_items %}<li><a href="/items/{{ i.id }}">{{ i.attribute or "task" }} · {{ i.reason.value }}</a></li>{% endfor %}</ul>
+{% else %}<p>No open review items.</p>{% endif %}
+{% endblock %}

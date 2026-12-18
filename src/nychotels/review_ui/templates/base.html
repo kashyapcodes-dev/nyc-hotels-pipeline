@@ -50,7 +50,7 @@
            color: var(--badge-fg); font-size: 12px; }
   .muted { color: var(--muted); }
   .summary { font-size: 16px; border-left: 4px solid var(--badge); padding: .4rem .7rem; }
-  .claims { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: .8rem; }
+  .claims, .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: .8rem; }
   /* long URLs, quotes and JSON wrap inside the card instead of spilling out */
   .card { min-width: 0; overflow-wrap: anywhere; word-break: break-word; background: var(--card);
           border: 1px solid var(--card-line); border-radius: .4rem; padding: .7rem; }
@@ -68,17 +68,21 @@
   .topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   /* spec 23 charts: classes only, so the SVG bytes carry no colors */
   svg.chart { max-width: 100%; height: auto; margin: .5rem 0; }
-  svg .s0 { fill: #2563eb; stroke: none; } svg .s1 { fill: #f59e0b; } svg .s2 { fill: #dc2626; } svg .s3 { fill: #9ca3af; }
-  svg polyline.line { fill: none; stroke: #2563eb; stroke-width: 2; }
+  /* Okabe-Ito hues (colour-blind safe); s5 = neutral hollow "none" */
+  svg .s0 { fill: #0072b2; stroke: none; } svg .s1 { fill: #e69f00; } svg .s2 { fill: #d55e00; } svg .s3 { fill: #009e73; }
+  svg .s4 { fill: #cc79a7; } svg .s5 { fill: none; stroke: #6b7280; stroke-width: 1.5; stroke-dasharray: 3 2; }
+  svg polyline.line { fill: none; stroke: #0072b2; stroke-width: 2; }
   svg .axis { fill: var(--fg); font: 12px system-ui, sans-serif; } svg .grid { stroke: var(--line); }
-  :root[data-theme="dark"] svg .s0 { fill: #60a5fa; } :root[data-theme="dark"] svg polyline.line { stroke: #60a5fa; }
+  :root[data-theme="dark"] svg .s0 { fill: #56b4e9; } :root[data-theme="dark"] svg .s1 { fill: #f0c24b; }
+  :root[data-theme="dark"] svg .s2 { fill: #ff8a3d; } :root[data-theme="dark"] svg .s3 { fill: #2fd0a0; }
+  :root[data-theme="dark"] svg .s4 { fill: #e6a1c8; } :root[data-theme="dark"] svg .s5 { stroke: #9ca3af; } :root[data-theme="dark"] svg polyline.line { stroke: #56b4e9; }
   #theme { font-size: 12px; background: none; color: var(--muted); border: 1px solid var(--line);
            border-radius: .3rem; padding: .15rem .5rem; }
 </style>
 </head>
 <body>
 <div class="topbar">
-  <p class="muted"><a href="/">Review queue</a> · <a href="/dashboard">Dashboard</a> · reviewer <code>{{ reviewer }}</code> · local only</p>
+  <p class="muted"><a href="/">Review queue</a> · <a href="/dashboard">Dashboard</a> · <a href="/hotels">Hotels</a> · reviewer <code>{{ reviewer }}</code> · local only</p>
   <button id="theme" type="button" title="Switch light / dark">theme</button>
 </div>
 {% block body %}{% endblock %}

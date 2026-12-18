@@ -1,63 +1,91 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block body %}
-<h1>Batch dashboard</h1>
-<p class="muted">Aggregate numbers from the local database, per seed batch. Batches are small (about 26
-hotels), so a trend is reported, not guaranteed; batches not yet run are left out, never shown as zero.</p>
+{% macro hotels(count, what) %}<a href="{{ count.filter|hotels_url }}" title="Opens the list of hotels: {{ what }}">{{ count.n }}</a>{% endmacro %}
+{% macro pct(value) %}{{ "%.1f%%"|format(value) if value is not none else "–" }}{% endmacro %}
+{% macro usd(value) %}{{ "%.2f"|format(value) if value is not none else "–" }}{% endmacro %}
+{% macro required(row) %}{% if row.required %} <span class="badge" title="{{ tip('attribute.required') }}">required</span>{% endif %}{% endmacro %}
+{% macro entities(id, title, noun, table) %}
+<section id="{{ id }}">
+<h2>{{ title }}</h2>
+{{ figs[id] }}
+<p title="{{ tip('entities.count') }}">{{ table.total }} {{ noun }} in {{ table.hotels }} hotels (with at least one).</p>
+<p class="muted">{{ best_state_help }}</p>
+<table><tr><th title="{{ tip('attribute.column') }}">attribute</th>{% for s in states %}<th title="{{ tip('state.' ~ s.value) }}">{{ s.value }}</th>{% endfor %}</tr>
+{% for row in table.rows %}<tr><td title="{{ tip('attribute.row', row.attribute) }}">{{ row.attribute }}{{ required(row) }}</td>{% for s in states %}<td>{{ row.cells[s] }}</td>{% endfor %}</tr>
+{% endfor %}</table>
+</section>
+{% endmacro %}
+<h1>Database overview</h1>
+<p><a href="/dashboard/batches">Charts per seed batch</a></p>
+<form method="get" action="/dashboard">
+  <label>batch <select name="batch">
+    <option value="">all</option>
+    {% for value in o.batches + [no_batch] %}<option value="{{ value }}"{% if value == o.batch %} selected{% endif %}>{{ "no batch" if value == no_batch else value }}</option>
+    {% endfor %}
+  </select></label>
+  <button type="submit">show</button>
+</form>
 
-<section>
-<h2>Funnel per batch</h2>
+<section id="headlines">
+<h2>Headlines</h2>
+<table>
+<tr><td title="{{ tip('headline.hotels') }}">hotels</td><td>{{ hotels(o.total, "all hotels") }}</td></tr>
+<tr><td title="{{ tip('headline.published') }}">published</td><td>{{ hotels(o.published, "published") }} ({{ pct(o.published_pct) }})</td></tr>
+<tr><td title="{{ tip('headline.needs_review') }}">needs review</td><td>{{ hotels(o.needs_review, "needs review") }}</td></tr>
+<tr><td title="{{ tip('headline.open_reviews') }}">open review items</td><td>{{ o.open_reviews }}</td></tr>
+<tr><td title="{{ tip('headline.avg_accepted') }}">average accepted attributes per published hotel</td><td>{% if o.avg_accepted is not none %}{{ "%.1f"|format(o.avg_accepted) }} of {{ o.hotel_attributes }}{% else %}–{% endif %}</td></tr>
+<tr><td title="{{ tip('headline.no_rooms') }}">published without rooms</td><td>{{ hotels(o.no_rooms, "published without rooms") }}</td></tr>
+<tr><td title="{{ tip('headline.no_places') }}">published without places</td><td>{{ hotels(o.no_places, "published without places") }}</td></tr>
+<tr><td title="{{ tip('headline.no_summary') }}">published without a summary</td><td>{{ hotels(o.no_summary, "published without a summary") }}</td></tr>
+<tr><td title="{{ tip('headline.expired') }}">accepted claims past expiry</td><td>{{ o.expired_accepted }}</td></tr>
+<tr><td title="{{ tip('headline.cost') }}">total agent cost (USD)</td><td>{{ usd(o.total_cost) }}{% if not o.batch %} ({{ usd(o.unassigned_cost) }} tied to no hotel){% endif %}</td></tr>
+<tr><td title="{{ tip('headline.cost_per_published') }}">cost per published hotel (USD)</td><td>{{ usd(o.cost_per_published) }}</td></tr>
+</table>
+</section>
+
+<div class="columns">
+<section id="funnel">
+<h2>Funnel</h2>
 {{ figs.funnel }}
-<table><tr><th>batch</th><th>loaded</th><th>published</th><th>needs review</th><th>rejected</th><th>other</th></tr>
-{% for r in d.funnel %}<tr><td>{{ r.batch }}</td><td>{{ r.loaded }}</td><td>{{ r.published }}</td><td>{{ r.needs_review }}</td><td>{{ r.rejected }}</td><td>{{ r.other }}</td></tr>
-{% else %}<tr><td colspan="6" class="muted">no data yet</td></tr>{% endfor %}</table>
+<table><tr><th title="{{ tip('funnel.stage') }}">stage</th><th title="{{ tip('funnel.hotels') }}">hotels</th><th title="{{ tip('funnel.pct') }}">% of loaded</th><th title="{{ tip('funnel.drop') }}">drop</th></tr>
+{% set stages = ["loaded", "has claims", "has verifications", "gate decided", "published"] %}
+{% for row in o.funnel %}<tr><td title="{{ tip('stage.' ~ stages[row.stage]) }}">{{ stages[row.stage] }}</td><td>{{ hotels(row.count, "reached " ~ stages[row.stage]) }}</td><td>{{ pct(row.pct) }}</td><td>{{ row.drop if row.drop is not none else "–" }}</td></tr>
+{% endfor %}</table>
+</section>
+<section id="statuses">
+<h2>Current status</h2>
+{{ figs.statuses }}
+<table><tr><th title="{{ tip('status.column') }}">status</th><th title="{{ tip('status.hotels') }}">hotels</th></tr>
+{% for status, count in o.statuses.items() %}<tr><td title="{{ tip('status.' ~ status.value) }}">{{ status.value }}</td><td>{{ hotels(count, "status " ~ status.value) }}</td></tr>
+{% endfor %}</table>
+</section>
+</div>
+
+<section id="hotel-attributes">
+<h2>Hotel attributes by best state</h2>
+{{ figs.hotel }}
+<p class="muted">{{ best_state_help }}</p>
+<table><tr><th title="{{ tip('attribute.column') }}">attribute</th>{% for s in states %}<th title="{{ tip('state.' ~ s.value) }}">{{ s.value }}</th>{% endfor %}</tr>
+{% for row in o.hotel_table %}<tr><td title="{{ tip('attribute.row', row.attribute) }}">{{ row.attribute }}{{ required(row) }}</td>{% for s in states %}<td>{{ hotels(row.cells[s], row.attribute ~ " best state " ~ s.value) }}</td>{% endfor %}</tr>
+{% endfor %}</table>
 </section>
 
-<section>
-<h2>Human claims per published hotel</h2>
-{{ figs.claims }}
-<table><tr><th>batch</th><th>published</th><th>human claims</th><th>per published</th></tr>
-{% for k in d.kpis %}<tr><td>{{ k.batch }}</td><td>{{ k.published }}</td><td>{{ k.human_claims }}</td><td>{{ "%.3f"|format(k.claims_per_published) if k.claims_per_published is not none else "–" }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">no data yet</td></tr>{% endfor %}</table>
+{{ entities("rooms", "Room attributes by best state", "rooms", o.room_table) }}
+{{ entities("places", "Place attributes by best state", "places", o.place_table) }}
+
+<section id="content">
+<h2>Published content</h2>
+<table>
+<tr><td title="{{ tip('headline.summaries') }}">hotels with a published summary</td><td>{{ o.summaries }}</td></tr>
+<tr><td title="{{ tip('headline.aspects') }}">hotels with review aspects</td><td>{{ o.aspects }}</td></tr>
+</table>
 </section>
 
-<section>
-<h2>First-pass publish rate</h2>
-{{ figs.first_pass }}
-<table><tr><th>batch</th><th>rate</th></tr>
-{% for k in d.kpis %}<tr><td>{{ k.batch }}</td><td>{{ "%.1f"|format(k.first_pass_rate * 100) ~ "%" if k.first_pass_rate is not none else "–" }}</td></tr>
-{% else %}<tr><td colspan="2" class="muted">no data yet</td></tr>{% endfor %}</table>
-</section>
-
-<section>
-<h2>Verification outcomes per field</h2>
-{{ figs.verification }}
-<table><tr><th>field</th><th>supports</th><th>contradicts</th><th>inconclusive</th><th>total</th></tr>
-{% for v in d.verification %}<tr><td>{{ v.attribute }}</td><td>{{ v.supports }}</td><td>{{ v.contradicts }}</td><td>{{ v.inconclusive }}</td><td>{{ v.total }}</td></tr>
-{% else %}<tr><td colspan="5" class="muted">no data yet</td></tr>{% endfor %}</table>
-</section>
-
-<section>
-<h2>Cost per published hotel</h2>
-{{ figs.cost }}
-<table><tr><th>batch</th><th>published</th><th>cost (USD)</th><th>per published (USD)</th></tr>
-{% for c in d.cost %}<tr><td>{{ c.batch }}</td><td>{{ c.published }}</td><td>{{ "%.2f"|format(c.cost_usd) }}</td><td>{{ "%.2f"|format(c.per_published_usd) if c.per_published_usd is not none else "–" }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">no data yet</td></tr>{% endfor %}</table>
-<p class="muted">On the claude-cli backend cost is a notional list price, a usage proxy, not billed dollars.</p>
-</section>
-
-<section>
-<h2>p95 latency per role</h2>
-{{ figs.latency }}
-<table><tr><th>role</th><th>runs</th><th>p95 (s)</th></tr>
-{% for r in d.latency %}<tr><td>{{ r.role }}</td><td>{{ r.runs }}</td><td>{{ "%.2f"|format(r.p95_s) }}</td></tr>
-{% else %}<tr><td colspan="3" class="muted">no data yet</td></tr>{% endfor %}</table>
-</section>
-
-<section>
-<h2>Current eval pass rates</h2>
-<table><tr><th>suite</th><th>pass rate</th></tr>
-{% for e in d.evals %}<tr><td>{{ e.suite }}</td><td>{{ "%.1f"|format(e.pass_rate_pct) }}%</td></tr>
-{% else %}<tr><td colspan="2" class="muted">no data yet</td></tr>{% endfor %}</table>
+<section id="reviews">
+<h2>Open review items by reason</h2>
+<table><tr><th title="{{ tip('reason.column') }}">reason</th><th title="{{ tip('reason.items') }}">open items</th></tr>
+{% for reason, n in o.reviews_by_reason|dictsort %}<tr><td title="{{ tip('reason.row', reason.value) }}">{{ reason.value }}</td><td>{{ n }}</td></tr>
+{% else %}<tr><td colspan="2" class="muted">none</td></tr>{% endfor %}</table>
 </section>
 {% endblock %}

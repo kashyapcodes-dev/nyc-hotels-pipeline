@@ -238,7 +238,18 @@ def test_scope_selects_only_the_batch(conn: Connection) -> None:
 def client(engine: Engine, tmp_path: Path) -> TestClient:
     latest = tmp_path / "latest.json"
     latest.write_text(
-        json.dumps({"suites": [{"suite": "verifier_planted_false", "pass_rate": 1.0}]})
+        json.dumps(
+            {
+                "mode": "replay",
+                "suites": [
+                    {
+                        "suite": "verifier_planted_false",
+                        "threshold": 1.0,
+                        "cases": [{"passed": True}],
+                    }
+                ],
+            }
+        )
     )
     deps = ReviewDeps(
         engine=engine,
@@ -264,7 +275,7 @@ def test_dashboard_renders_deterministically_without_hotel_detail(
             h = hotel(c, f"{name.lower().replace(' ', '-')}", "b1" if i < 3 else None, "published")
             spend(c, h, 1.0)
     try:
-        a, b = client.get("/dashboard"), client.get("/dashboard")
+        a, b = client.get("/dashboard/batches"), client.get("/dashboard/batches")
         assert a.status_code == 200 and a.content == b.content
         html = a.text
         for name in NAMES:
@@ -274,7 +285,7 @@ def test_dashboard_renders_deterministically_without_hotel_detail(
             and "<td>b3</td>" not in html
             and "<script" not in html.split("</head>")[1].split("<script>")[0]
         )
-        assert "verifier_planted_false" in html and "100.0%" in html
+        assert "verifier_planted_false" in html and "1 of 1" in html
     finally:
         with engine.begin() as c:
             q(c, "DELETE FROM pipeline.agent_runs")
@@ -284,7 +295,7 @@ def test_dashboard_renders_deterministically_without_hotel_detail(
 def test_dashboard_with_no_batches_says_no_data(engine: Engine, client: TestClient) -> None:
     with engine.begin() as c:
         q(c, "DELETE FROM core.hotels")
-    r = client.get("/dashboard")
+    r = client.get("/dashboard/batches")
     assert r.status_code == 200 and "no data yet" in r.text
 
 
