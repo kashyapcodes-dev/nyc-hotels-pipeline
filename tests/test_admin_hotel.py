@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -150,7 +151,7 @@ def test_ac13_list_links_to_page_with_states_and_accepted_values(
     client: TestClient, ids: dict[str, uuid.UUID]
 ) -> None:
     assert f'href="/hotels/{ids["full"]}"' in client.get("/hotels").text
-    html = " ".join(shown(client, ids["full"]).split())
+    html = re.sub(r' title="[^"]*"', "", " ".join(shown(client, ids["full"]).split()))
     assert "<td>name</td><td>accepted</td><td><code>&#34;Accepted Name&#34;</code></td>" in html
     assert "<td>address_line1</td><td>pending</td><td>\N{EN DASH}</td>" in html
     assert "<td>geo</td><td>none</td><td>\N{EN DASH}</td>" in html

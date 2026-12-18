@@ -22,7 +22,7 @@
 </form>
 <p class="muted">{{ rows|length }} hotels. Attribute and state apply together.</p>
 <table>
-<tr><th>name</th><th>batch</th><th>status</th><th>accepted attributes</th><th>open review items</th><th>last updated (UTC)</th></tr>
+<tr><th title="{{ tip('list.name') }}">name</th><th title="{{ tip('list.batch') }}">batch</th><th title="{{ tip('list.status') }}">status</th><th title="{{ tip('list.accepted') }}">accepted attributes</th><th title="{{ tip('list.open') }}">open review items</th><th title="{{ tip('list.updated') }}">last updated (UTC)</th></tr>
 {% for h, accepted, open_items in rows %}
 <tr><td class="wide"><a href="/hotels/{{ h.id }}">{{ h.name }}</a></td><td>{{ h.batch or "–" }}</td><td>{{ h.status.value }}</td>
   <td class="nowrap">{{ accepted }} of {{ attributes|length }}</td><td>{{ open_items }}</td>

@@ -34,6 +34,7 @@ from nychotels.harness.tracing import trace_url
 from nychotels.pipeline import review
 from nychotels.pipeline.review import Resolution, ReviewDeps, ReviewError, check_serve
 from nychotels.review_ui import charts, dashboard, inventory
+from nychotels.review_ui import help as help_text
 from nychotels.review_ui.security import CSRF_COOKIE, Csrf, LoopbackOnly, csrf_guard
 from nychotels.settings import load_env_file, load_settings
 from nychotels.store.inventory_repo import (
@@ -79,7 +80,11 @@ def is_web_url(url: str) -> bool:
 
 
 def create_app(
-    deps: ReviewDeps, *, csrf: Csrf | None = None, eval_results: Path = dashboard.EVAL_LATEST
+    deps: ReviewDeps,
+    *,
+    csrf: Csrf | None = None,
+    eval_results: Path = dashboard.EVAL_LATEST,
+    strict_tips: bool = False,
 ) -> FastAPI:
     app = FastAPI(title="NYC Hotels review", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(LoopbackOnly)
@@ -94,6 +99,8 @@ def create_app(
     env.filters["utc"] = utc
     env.filters["hotels_url"] = hotels_url
     env.tests["web_url"] = is_web_url
+    env.globals["tip"] = lambda key, name="": help_text.tip(key, name, strict=strict_tips)
+    env.globals["best_state_help"] = help_text.BEST_STATE_HELP
     env.globals["reason_tags"] = [t.value for t in ReasonTag]
     base_url = deps.settings.runtime.langfuse_public_base_url
     env.globals["trace_link"] = lambda trace_id: trace_url(trace_id, base_url) if trace_id else None
