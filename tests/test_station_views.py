@@ -87,13 +87,14 @@ def test_ac2_two_same_named_stations_are_two_entries(db: Connection) -> None:
 
 def test_ac3_ac13_equal_walk_minutes_order_by_distance(db: Connection) -> None:
     h = make_hotel(db, "h", "published")
-    station(db, h, "Far", distance=300.5, walk=2)
-    station(db, h, "Near", distance=90, walk=2)
+    far = station(db, h, "Far", distance=300.5, walk=2)
+    near = station(db, h, "Near", distance=90, walk=2)
     station(db, h, "Unverified", distance=10, walk=1, status="candidate")
     nearest, stations = published_view(db, h)
     assert nearest == {"name": "Near", "lines": ["N", "R"], "walk_minutes": 2}
     assert stations == [
-        {"name": n, "lines": ["N", "R"], "walk_minutes": 2} for n in ("Near", "Far")
+        {"name": n, "lines": ["N", "R"], "walk_minutes": 2, "place_id": str(pid)}
+        for n, pid in (("Near", near), ("Far", far))
     ]
 
 
@@ -132,6 +133,29 @@ def test_ac10_provenance_names_each_station(db: Connection) -> None:
         h=h,
     ).scalars()
     assert sorted(rows) == ["Far", "Near"]
+
+
+def test_ac10_ac13_same_named_stations_are_told_apart_by_place_id(db: Connection) -> None:
+    h = make_hotel(db, "h", "published")
+    ids = [station(db, h, "23 St", distance=1), station(db, h, "23 St", distance=2)]
+    assert [s["place_id"] for s in published_view(db, h)[1]] == [str(i) for i in ids]
+    for pid in ids:
+        urls = q(
+            db,
+            "SELECT DISTINCT url FROM content.v_public_provenance WHERE place_id = :p",
+            p=pid,
+        ).scalars()
+        assert sorted(urls) == sorted(
+            f"https://{site}.example/{pid}/{attr}"
+            for site in ("mta", "osm")
+            for attr in ("walk_minutes", "lines")
+        )
+    others = q(
+        db,
+        "SELECT count(*) FROM content.v_public_provenance"
+        " WHERE (entity_type = 'nearby_place') = (place_id IS NULL)",
+    ).scalar_one()
+    assert others == 0
 
 
 def test_ac11_only_the_closest_station_requeues_the_summary(db: Connection) -> None:
@@ -276,13 +300,13 @@ def test_migration_over_populated_rows_keeps_claims_and_verifications(tmp_path: 
         )
         with engine.connect() as db:
             snapshot = q(db, kept).one()
-        assert init_db(engine) == ["022_subway_stations"]
+        assert init_db(engine) == ["022_subway_stations", "023_station_place_id"]
         with engine.connect() as db:
             assert q(db, kept).one() == snapshot
             assert closest(db, h) == pid
             assert published_view(db, h) == (
                 {"name": "Old", "lines": ["A"], "walk_minutes": 4},
-                [{"name": "Old", "lines": ["A"], "walk_minutes": 4}],
+                [{"name": "Old", "lines": ["A"], "walk_minutes": 4, "place_id": str(pid)}],
             )
     finally:
         engine.dispose()
