@@ -51,6 +51,7 @@ from nychotels.store.models import (
     Source,
     Task,
     Verification,
+    closest_station,
 )
 
 
@@ -128,6 +129,13 @@ class PublicationRepo:
             ).order_by(p.entity_type, p.attribute)
         )
         return [PolicyRow.model_validate(r._mapping) for r in rows]
+
+    def closest_station(self, hotel_id: uuid.UUID) -> uuid.UUID | None:
+        """The station the hotel is judged on; None when it has none."""
+        v = closest_station.c
+        return self.conn.execute(
+            select(v.place_id).where(v.hotel_id == hotel_id)
+        ).scalar_one_or_none()
 
     def live_claims(self, hotel_id: uuid.UUID) -> list[StoredClaim]:
         checks: dict[uuid.UUID, list[StoredCheck]] = {}
@@ -273,7 +281,7 @@ class PublicationRepo:
     def project(self, hotel_id: uuid.UUID, values: ProjectedValues) -> None:
         """Write what the gate accepted: hotel columns, places, room types."""
         self.project_hotel(hotel_id, values.hotel)
-        self.project_places(hotel_id, values.places)
+        self.project_places(hotel_id, values.places, values.unverified_places)
         self.project_room_types(hotel_id, values.rooms, set(values.verified_rooms))
 
     def project_hotel(self, hotel_id: uuid.UUID, values: Mapping[str, Any]) -> None:
@@ -286,10 +294,13 @@ class PublicationRepo:
         )
 
     def project_places(
-        self, hotel_id: uuid.UUID, values: Mapping[uuid.UUID, Mapping[str, Any]]
+        self,
+        hotel_id: uuid.UUID,
+        values: Mapping[uuid.UUID, Mapping[str, Any]],
+        unverified: frozenset[uuid.UUID],
     ) -> None:
-        """Places with an accepted claim become `verified`; the rest revert to `candidate`.
-        Every projected column is cleared first."""
+        """Places with an accepted claim become `verified`, except those in `unverified`; the
+        rest revert to `candidate`. Every projected column is cleared first."""
         self.conn.execute(
             update(NearbyPlace)
             .where(NearbyPlace.hotel_id == hotel_id)
@@ -299,7 +310,12 @@ class PublicationRepo:
             self.conn.execute(
                 update(NearbyPlace)
                 .where(NearbyPlace.id == place_id, NearbyPlace.hotel_id == hotel_id)
-                .values(status=EntityStatus.VERIFIED, **coerce(NearbyPlace, columns))
+                .values(
+                    status=EntityStatus.CANDIDATE
+                    if place_id in unverified
+                    else EntityStatus.VERIFIED,
+                    **coerce(NearbyPlace, columns),
+                )
             )
 
     def project_room_types(

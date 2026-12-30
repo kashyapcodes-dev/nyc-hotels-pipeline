@@ -30,7 +30,9 @@ from sqlalchemy import (
     Text,
     Time,
     UniqueConstraint,
+    column,
     func,
+    table,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, ENUM, JSONB, UUID
@@ -573,3 +575,7 @@ class Observation(Base):
     evidence_quote: Mapped[str] = mapped_column(Text)
     agent_run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.agent_runs.id"))
     observed_at: Mapped[datetime] = ts_now()
+
+
+# `core.v_closest_station` (migration 022): the one definition of a hotel's closest station
+closest_station = table("v_closest_station", column("hotel_id"), column("place_id"), schema="core")

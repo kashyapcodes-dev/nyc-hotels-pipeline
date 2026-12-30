@@ -108,11 +108,16 @@ def complete(**replace: StoredClaim | None) -> list[StoredClaim]:
     return [c for c in claims.values() if c is not None]
 
 
-def decide(claims: list[StoredClaim], published: Sequence[PublishedHotel] = ()) -> gate.Plan:
+def decide(
+    claims: list[StoredClaim],
+    published: Sequence[PublishedHotel] = (),
+    station: uuid.UUID | None = PLACE,
+) -> gate.Plan:
     return gate.decide(
         gate.GateInput(
             hotel_id=HOTEL,
             claims=claims,
+            station=station,
             policies=POLICIES,
             published=list(published),
             now=NOW,
@@ -175,7 +180,14 @@ def test_a_failing_required_field_goes_to_review(
 def test_single_source_reason_when_too_few_independent_sources() -> None:
     strict = [p.model_copy(update={"min_sources": 3}) for p in POLICIES[:1]] + POLICIES[1:]
     plan = gate.decide(
-        gate.GateInput(hotel_id=HOTEL, claims=complete(), policies=strict, published=[], now=NOW),
+        gate.GateInput(
+            hotel_id=HOTEL,
+            claims=complete(),
+            station=PLACE,
+            policies=strict,
+            published=[],
+            now=NOW,
+        ),
         load_settings().scoring,
         load_sources(),
         load_neighborhoods(),
@@ -346,7 +358,12 @@ OPTIONAL = [
 def decide_with_optional(claims: list[StoredClaim]) -> gate.Plan:
     return gate.decide(
         gate.GateInput(
-            hotel_id=HOTEL, claims=claims, policies=POLICIES + OPTIONAL, published=[], now=NOW
+            hotel_id=HOTEL,
+            claims=claims,
+            station=PLACE,
+            policies=POLICIES + OPTIONAL,
+            published=[],
+            now=NOW,
         ),
         load_settings().scoring,
         load_sources(),
@@ -402,10 +419,15 @@ def food_claims(walk: int = 1, *, cross_checked: bool = True) -> list[StoredClai
     ]
 
 
-def decide_local(claims: list[StoredClaim]) -> gate.Plan:
+def decide_local(claims: list[StoredClaim], station: uuid.UUID | None = PLACE) -> gate.Plan:
     return gate.decide(
         gate.GateInput(
-            hotel_id=HOTEL, claims=claims, policies=POLICIES + LOCAL, published=[], now=NOW
+            hotel_id=HOTEL,
+            claims=claims,
+            station=station,
+            policies=POLICIES + LOCAL,
+            published=[],
+            now=NOW,
         ),
         load_settings().scoring,
         load_sources(),
@@ -425,7 +447,7 @@ def test_a_food_place_is_never_the_hotels_station() -> None:
 
 def test_food_place_claims_without_a_station_cannot_publish_a_hotel() -> None:
     claims = [c for c in complete() if c.entity_type is H] + food_claims()
-    plan = decide_local(claims)
+    plan = decide_local(claims, station=None)
     assert plan.decision is Decision.QUEUED_FOR_REVIEW  # no subway station facts
     assert {r.attribute for r in plan.reviews} == {"walk_minutes", "lines"}  # the station's, only
 
@@ -449,3 +471,59 @@ def test_authority_claims_are_accepted_only_for_a_place_two_publishers_confirmed
     assert not lone_accepted & {(FOOD, "walk_minutes"), (FOOD, "category_detail")}
     assert lone.decision is Decision.PUBLISHED and lone.confidence == 0.92  # hotel unaffected
     assert not any(r.attribute in ("category_detail", "inspection_grade") for r in lone.reviews)
+
+
+# ----------------------------------------------------------------- issue #7: three stations
+SECOND = uuid.UUID(int=4)
+
+
+def second_station(walk: int = 1, *, conflicted: bool = False) -> list[StoredClaim]:
+    """A 2nd station, a shorter walk than the closest's; `conflicted` disputes its lines."""
+    dispute = [check(), check("other-test.com", verdict=Verdict.CONTRADICTS)]
+    claims = [
+        claim("walk_minutes", walk, entity=P, author=AgentRole.SYSTEM),
+        claim(
+            "lines",
+            ["A"],
+            entity=P,
+            author=AgentRole.SYSTEM,
+            checks=dispute if conflicted else None,
+        ),
+    ]
+    return [c.model_copy(update={"entity_id": SECOND}) for c in claims]
+
+
+def test_ac4_a_conflicted_second_station_neither_blocks_nor_is_reviewed() -> None:
+    plan = decide([*complete(), *second_station(conflicted=True)])
+    assert plan.decision is Decision.PUBLISHED and not plan.reviews
+    assert plan.confidence == 0.92
+    assert plan.unverified_places == [SECOND]  # one fact accepted is not enough
+
+
+def test_ac4_a_station_with_both_facts_is_verified() -> None:
+    plan = decide([*complete(), *second_station()])
+    assert plan.decision is Decision.PUBLISHED and not plan.unverified_places
+
+
+def test_ac5_a_conflicted_closest_is_not_replaced_by_the_second() -> None:
+    disputed = claim(
+        "lines",
+        ["N", "R"],
+        entity=P,
+        author=AgentRole.SYSTEM,
+        checks=[check(), check("other-test.com", verdict=Verdict.CONTRADICTS)],
+    )
+    plan = decide([*complete(lines=disputed), *second_station()])
+    assert plan.decision is Decision.QUEUED_FOR_REVIEW
+    assert [(r.attribute, r.claim_id) for r in plan.reviews] == [("lines", disputed.id)]
+    assert plan.unverified_places == [PLACE]
+
+
+def test_ac5_a_closest_station_without_claims_does_not_promote_the_second() -> None:
+    hotel = [c for c in complete() if c.entity_type is H]
+    plan = decide([*hotel, *second_station()])  # the station in the input is PLACE
+    assert plan.decision is Decision.QUEUED_FOR_REVIEW
+    assert [(r.attribute, r.detail["rule"]) for r in plan.reviews] == [
+        ("walk_minutes", "no_claim"),
+        ("lines", "no_claim"),
+    ]

@@ -84,6 +84,7 @@ def evaluate(hotel_id: uuid.UUID, deps: GateDeps) -> GateResult:
         inputs = GateInput(
             hotel_id=hotel_id,
             claims=repo.live_claims(hotel_id),
+            station=repo.closest_station(hotel_id),
             policies=repo.policies(),
             published=repo.published_others(hotel_id),
             now=datetime.now(UTC),
@@ -191,6 +192,7 @@ def _apply(
         ProjectedValues(
             hotel=hotel_columns,
             places=places,
+            unverified_places=frozenset(plan.unverified_places),
             rooms=rooms,
             verified_rooms=frozenset(plan.verified_rooms),
         ),

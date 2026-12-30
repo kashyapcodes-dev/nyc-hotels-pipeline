@@ -9,7 +9,7 @@ and applies the plan.
 2. `_winners`: per field, the best acceptable claim; optional ones whose refresh ended
    unrenewed are dropped (spec 13).
 3. `_required_fields`: the fields whose failure keeps the hotel from publishing (the hotel's
-   own, plus the subway station's).
+   own, plus the closest subway station's).
 4. `RULES`: hard rejects, judged on accepted values only. Any one rejects the hotel.
 5. `_reasons` / `_reviews`: why each field was accepted or not, and who must look.
 6. `_updates`: the claim status, confidence and expiry to write.
@@ -96,6 +96,9 @@ type _Policies = dict[tuple[EntityType, str], PolicyRow]
 class GateInput(FrozenModel):
     hotel_id: uuid.UUID
     claims: list[StoredClaim]
+    # the hotel's closest station (`core.v_closest_station`), never chosen from the claims: a
+    # closest station without claims must fail, not let the 2nd stand in for it
+    station: uuid.UUID | None
     policies: list[PolicyRow]
     published: list[PublishedHotel]  # the other published hotels
     now: datetime
@@ -132,6 +135,7 @@ class Plan(FrozenModel):
     promote_domain: str | None
     verified_rooms: list[uuid.UUID]  # room types with name and size accepted (spec 14)
     reviews: list[ReviewEntry]
+    unverified_places: list[uuid.UUID]  # stations missing a required fact: kept `candidate`
     required: list[str]  # the fields whose failure keeps the hotel from publishing
     reasons: list[GateReason]
 
@@ -174,7 +178,7 @@ def decide(
         del winners[key]
     dropped = {c.id: c for c in unrenewed.values()}
 
-    required = _required_fields(inp, groups, winners, claims)
+    required = _required_fields(inp, winners)
     rejects = _hard_rejects(winners, inp.published, neighborhoods)
     if rejects:
         decision = Decision.REJECTED
@@ -217,6 +221,7 @@ def decide(
         promote_domain=promote,
         verified_rooms=_verified_rooms(to_apply),
         reviews=reviews,
+        unverified_places=_unverified_stations(claims, to_apply, required.place),
         required=required.hotel + required.place,
         reasons=reasons,
     )
@@ -261,20 +266,14 @@ def _winners(
     return winners
 
 
-def _required_fields(
-    inp: GateInput,
-    groups: dict[_Key, list[StoredClaim]],
-    winners: dict[_Key, StoredClaim],
-    claims: Sequence[StoredClaim],
-) -> _Required:
+def _required_fields(inp: GateInput, winners: dict[_Key, StoredClaim]) -> _Required:
     hotel = [p.attribute for p in inp.policies if p.required and p.entity_type is EntityType.HOTEL]
     place = [
         p.attribute for p in inp.policies if p.required and p.entity_type is EntityType.NEARBY_PLACE
     ]
-    station = _station(groups, winners, place, _subway_places(claims))
     fields: list[tuple[EntityType, uuid.UUID | None, str]] = []
     fields.extend((EntityType.HOTEL, inp.hotel_id, a) for a in hotel)
-    fields.extend((EntityType.NEARBY_PLACE, station, a) for a in place)
+    fields.extend((EntityType.NEARBY_PLACE, inp.station, a) for a in place)
     return _Required(
         fields=fields,
         winners=[None if e is None else winners.get((t, e, a)) for t, e, a in fields],
@@ -662,41 +661,24 @@ def _boost(claim: StoredClaim, domain: str) -> StoredClaim:
     return claim.model_copy(update={"trust_tier": tier, "checks": checks})
 
 
-def _subway_places(claims: Sequence[StoredClaim]) -> frozenset[uuid.UUID]:
-    """Entity ids of the hotel's subway stations, by the kind stored on the place row (a claim
-    that carries no kind is a station: only the station was a place before spec 15)."""
-    return frozenset(
+def _unverified_stations(
+    claims: Sequence[StoredClaim],
+    to_apply: dict[_Key, StoredClaim],
+    required: Sequence[str],
+) -> list[uuid.UUID]:
+    """Subway stations missing an accepted required fact. A claim that carries no place kind is
+    a station's: only the station was a place before spec 15."""
+    stations = {
         c.entity_id
         for c in claims
         if c.entity_type is EntityType.NEARBY_PLACE
         and c.place_kind in (None, PlaceKind.SUBWAY_STATION)
+    }
+    return sorted(
+        s
+        for s in stations
+        if any((EntityType.NEARBY_PLACE, s, a) not in to_apply for a in required)
     )
-
-
-def _station(
-    groups: dict[_Key, list[StoredClaim]],
-    winners: dict[_Key, StoredClaim],
-    required: Sequence[str],
-    subway: frozenset[uuid.UUID],
-) -> uuid.UUID | None:
-    """The subway station the hotel is judged on: most required facts accepted, then nearest.
-    Only `subway_station` rows count: a restaurant with an accepted `walk_minutes` (spec 15)
-    is never the station."""
-    places = {k[1] for k in groups if k[0] is EntityType.NEARBY_PLACE and k[1] in subway}
-
-    def rank(place: uuid.UUID) -> tuple[int, int, str]:
-        won = [a for a in required if (EntityType.NEARBY_PLACE, place, a) in winners]
-        walk = winners.get((EntityType.NEARBY_PLACE, place, "walk_minutes"))
-        claims = sorted(
-            f"{c.url}|{canonical_json(c.value)}"
-            for k, group in groups.items()
-            if k[1] == place
-            for c in group
-        )
-        minutes = int(str(walk.value)) if walk else 1_000
-        return (-len(won), minutes, claims[0])
-
-    return min(places, key=rank) if places else None
 
 
 def _reason(

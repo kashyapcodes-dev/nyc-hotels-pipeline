@@ -159,6 +159,7 @@ def decide(case: GateCase) -> GateOutcome:
             {
                 "hotel_id": HOTEL_ID,
                 "claims": [c for _, c in labelled],
+                "station": PLACE_ID,
                 "policies": [
                     {
                         "entity_type": e,

@@ -10,9 +10,13 @@ from conftest import db_url_for_tests, recreate_database
 from helpers import make_claim, make_hotel, make_run, make_snapshot, q, raises, verify
 from sqlalchemy import Connection
 
-from nychotels.domain.models import PlaceKind
+from nychotels.domain.models import Decision, PlaceKind
+from nychotels.pipeline import gate
+from nychotels.settings import load_neighborhoods, load_settings, load_sources
+from nychotels.sources.neighborhoods import seed_neighborhoods
 from nychotels.store.db import MIGRATIONS_DIR, init_db
 from nychotels.store.hotel_repo import NearbyPlaceRepo
+from nychotels.store.summary_repo import SummaryRepo
 
 
 def station(
@@ -157,6 +161,80 @@ def test_ac11_only_the_closest_station_requeues_the_summary(db: Connection) -> N
     assert not queued()
     q(db, touch, c=0.91, p=first)
     assert queued()
+
+
+def test_ac4_ac5_the_gate_requires_the_closest_station_only() -> None:
+    engine = recreate_database(db_url_for_tests("_station_gate"))
+    try:
+        init_db(engine)
+        with engine.begin() as db:
+            h = make_hotel(db, "h")
+            _hotel_facts(db, h)
+            near = station(db, h, "Near", distance=100, walk=5, status="candidate", claim="pending")
+            far = station(db, h, "Far", distance=200, walk=2, status="candidate", claim="pending")
+            _contradict(db, h, far, "lines")
+        deps = gate.GateDeps(
+            engine=engine,
+            scoring=load_settings().scoring,
+            sources=load_sources(),
+            neighborhoods=load_neighborhoods(),
+        )
+        assert gate.evaluate(h, deps).decision is Decision.PUBLISHED
+        with engine.connect() as db:
+            assert [s["name"] for s in published_view(db, h)[1]] == ["Near"]
+            assert _status(db, far) == "candidate"  # one accepted fact is not enough
+            assert q(db, "SELECT count(*) FROM pipeline.review_queue").scalar_one() == 0
+        with engine.begin() as db:
+            _contradict(db, h, near, "lines")
+        assert gate.evaluate(h, deps).decision is Decision.QUEUED_FOR_REVIEW
+        with engine.connect() as db:
+            items = (
+                "SELECT claim_id FROM pipeline.review_queue WHERE detail->>'attribute' = 'lines'"
+            )
+            claimed = "SELECT entity_id FROM evidence.claims WHERE id = :c"
+            assert q(db, claimed, c=q(db, items).scalar_one()).scalar_one() == near
+    finally:
+        engine.dispose()
+
+
+def _hotel_facts(db: Connection, hotel: uuid.UUID) -> None:
+    """The hotel's required facts, each pending with one independent supporting check."""
+    seed_neighborhoods(db)
+    hood = q(db, "SELECT id FROM core.neighborhoods WHERE slug = 'midtown'").scalar_one()
+    run = make_run(db, "system", hotel)
+    for attribute, value in (
+        ("name", "Test Hotel"),
+        ("address_line1", "228 West 47th Street"),
+        ("geo", {"lat": 40.75934, "lng": -73.98612}),
+        ("neighborhood_id", hood),
+    ):
+        snap = make_snapshot(db, f"https://gov.example/{attribute}", "gov.example")
+        c = make_claim(db, hotel, run, snap, attribute, value)
+        verify(db, c, run, make_snapshot(db, f"https://osm.example/{attribute}", "osm.example"))
+
+
+def _contradict(db: Connection, hotel: uuid.UUID, place: uuid.UUID, attribute: str) -> None:
+    claim = q(
+        db,
+        "SELECT id FROM evidence.claims WHERE entity_id = :p AND attribute = :a",
+        p=place,
+        a=attribute,
+    ).scalar_one()
+    snap = make_snapshot(db, f"https://no.example/{place}/{attribute}", "no.example")
+    verify(db, claim, make_run(db, "system", hotel), snap, "contradicts")
+
+
+def _status(db: Connection, place: uuid.UUID) -> str:
+    sql = "SELECT status::text FROM core.nearby_places WHERE id = :p"
+    return q(db, sql, p=place).scalar_one()
+
+
+def test_ac12_summary_input_has_the_closest_station_only(db: Connection) -> None:
+    h = make_hotel(db, "h", "published")
+    near = station(db, h, "Near", distance=1)
+    station(db, h, "Second", distance=2)
+    station(db, h, "Third", distance=3)
+    assert {c.entity_id for c in SummaryRepo(db).accepted_claims(h)} == {near}
 
 
 def test_add_candidate_keeps_one_row_per_station_name(db: Connection) -> None:
