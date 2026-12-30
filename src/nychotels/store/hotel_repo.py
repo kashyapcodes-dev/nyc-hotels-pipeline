@@ -301,6 +301,43 @@ class NearbyPlaceRepo:
             .limit(1)
         ).scalar_one_or_none()
 
+    def sync_stations(
+        self, hotel_id: uuid.UUID, stations: Sequence[tuple[str, str, float]]
+    ) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
+        """Make `stations` (complex id, name, distance in metres; nearest first, one per
+        complex) the hotel's current subway rows. A row is matched by complex id, else a row
+        without one (made before stations had ids) by name, else inserted. Every other subway
+        row loses its distance. Returns the ids in the order of `stations`, and the other
+        rows' ids."""
+        rows = self.conn.execute(
+            select(NearbyPlace.id, NearbyPlace.name, NearbyPlace.mta_complex_id)
+            .where(NearbyPlace.hotel_id == hotel_id, NearbyPlace.kind == PlaceKind.SUBWAY_STATION)
+            .order_by(NearbyPlace.created_at, NearbyPlace.id)
+        ).all()
+        by_complex = {r.mta_complex_id: r.id for r in rows if r.mta_complex_id is not None}
+        unidentified = {r.name: r.id for r in rows if r.mta_complex_id is None}
+        ids: list[uuid.UUID] = []
+        for complex_id, name, distance_m in stations:
+            values = {"name": name, "mta_complex_id": complex_id, "distance_m": distance_m}
+            place_id = by_complex.get(complex_id) or unidentified.pop(name, None)
+            if place_id is None:
+                place_id = self.conn.execute(
+                    insert(NearbyPlace)
+                    .values(hotel_id=hotel_id, kind=PlaceKind.SUBWAY_STATION, **values)
+                    .returning(NearbyPlace.id)
+                ).scalar_one()
+            else:
+                self.conn.execute(
+                    update(NearbyPlace).where(NearbyPlace.id == place_id).values(**values)
+                )
+            ids.append(place_id)
+        others = [r.id for r in rows if r.id not in ids]
+        if others:
+            self.conn.execute(
+                update(NearbyPlace).where(NearbyPlace.id.in_(others)).values(distance_m=None)
+            )
+        return ids, others
+
     def identity(self, place_id: uuid.UUID) -> tuple[PlaceKind, str]:
         """(kind, name) of a place row."""
         found = self.conn.execute(

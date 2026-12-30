@@ -13,9 +13,10 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+import respx
 from conftest import db_url_for_tests, recreate_database
 from evidence_fakes import RoutedLLM
-from refresh_fakes import DETAILS, PAGE, gate_deps, published_hotel
+from refresh_fakes import DETAILS, PAGE, STATION, gate_deps, published_hotel
 from source_fakes import make_fetcher
 from sqlalchemy import Connection, Engine, text
 
@@ -32,6 +33,7 @@ from nychotels.pipeline.refresh import (
 )
 from nychotels.pipeline.roles import RoleRunner, RunnerContext, TaskInput, TaskOutcome, refresh_of
 from nychotels.pipeline.scoring import STALE_SUFFIX, Evidence, ScoringClaim, clock_start, score
+from nychotels.pipeline.system_step import SystemRunner
 from nychotels.pipeline.taskqueue import refresh
 from nychotels.settings import load_neighborhoods, load_settings, load_sources
 from nychotels.store.evidence_repo import ClaimRepo
@@ -399,3 +401,33 @@ def test_force_expire_refuses_a_database_that_is_not_throwaway(engine_refresh: E
 
 def test_force_expire_runs_on_the_test_database(engine: Engine) -> None:
     assert force_expire(engine, ["room_count"]) == 0  # nothing accepted there
+
+
+@respx.mock(assert_all_called=False)
+def test_ac9_refresh_drops_a_station_that_left_the_top_three(
+    respx_mock: respx.MockRouter, engine_refresh: Engine, tmp_path: Path
+) -> None:
+    geosearch = '{"features":[{"geometry":{"coordinates":[-73.98612,40.75934]},"properties":{}}]}'
+    nominatim = '[{"lat":"40.759340","lon":"-73.986120","display_name":"Hotel Edison"}]'
+    headers = {"content-type": "application/json"}
+    respx_mock.get(url__startswith="https://geosearch.planninglabs.nyc/v2/search").respond(
+        200, text=geosearch, headers=headers
+    )
+    respx_mock.get(url__startswith="https://nominatim.openstreetmap.org/search").respond(
+        200, text=nominatim, headers=headers
+    )
+    # published with a station the datasets no longer rank in the top three
+    hid, _ids = published_hotel(engine_refresh, tmp_path)
+    age(engine_refresh, ("walk_minutes", "lines"))
+
+    run_refresh(engine_refresh, tmp_path, {AgentRole.SYSTEM: SystemRunner()})
+
+    view = "SELECT subway_stations FROM content.v_published_hotels WHERE id = :h"
+    names = [s["name"] for s in one(engine_refresh, view, h=hid)]
+    assert names and STATION not in names
+    for sql in (
+        "SELECT nearest_subway->>'name' = :n FROM content.v_published_hotels WHERE id = :h",
+        "SELECT count(*) > 0 FROM content.v_public_provenance WHERE hotel_id = :h"
+        " AND place_name = :n",
+    ):
+        assert one(engine_refresh, sql, h=hid, n=STATION) is False

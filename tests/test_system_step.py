@@ -17,9 +17,9 @@ from sqlalchemy import Connection
 
 from nychotels.domain.models import AgentRole, EntityType, Geo, NewClaim
 from nychotels.pipeline.roles import RunnerContext, TaskInput, TaskOutcome
+from nychotels.pipeline.stations import csv_record
 from nychotels.pipeline.system_step import (
     SystemRunner,
-    csv_record,
     geosearch_fragment,
     nominatim_fragment,
     pick_address,
@@ -101,7 +101,7 @@ def _facts(db: Connection, hid: uuid.UUID) -> dict[str, Any]:
             WHERE c.hotel_id = :h AND ar.agent_role = 'system'""",
         h=hid,
     ).all()
-    return {r.attribute: r for r in rows}
+    return {r.attribute: r for r in rows}  # station facts: any one of the three
 
 
 @respx.mock(assert_all_called=False)
@@ -109,7 +109,7 @@ def test_agreeing_geocoders_claim_and_support(
     respx_mock: respx.MockRouter, db: Connection, tmp_path: Path
 ) -> None:
     hid, out = _run(respx_mock, db, tmp_path, NOMINATIM_NEAR)
-    assert out.ok and out.claims_written == 4 and not out.rejections, out
+    assert out.ok and out.claims_written == 8 and not out.rejections, out
     facts = _facts(db, hid)
     assert set(facts) == {"geo", "neighborhood_id", "walk_minutes", "lines"}
     assert facts["geo"].value == {"lat": 40.75934, "lng": -73.98612}
@@ -120,7 +120,13 @@ def test_agreeing_geocoders_claim_and_support(
         "walk_minutes": "supports",
         "lines": "supports",
     }
-    assert facts["lines"].value == ["N", "R", "W"]
+    closest = q(
+        db,
+        "SELECT c.value FROM evidence.claims c JOIN core.v_closest_station s"
+        " ON s.place_id = c.entity_id WHERE c.hotel_id = :h AND c.attribute = 'lines'",
+        h=hid,
+    ).scalar_one()
+    assert closest == ["N", "R", "W"]
     assert (
         {f.claim_role for f in facts.values()}
         == {f.check_role for f in facts.values()}
@@ -137,18 +143,21 @@ def test_agreeing_geocoders_claim_and_support(
     )
     place = q(
         db,
-        "SELECT kind::text, name, status::text, lines FROM core.nearby_places WHERE hotel_id = :h",
+        "SELECT kind::text, name, status::text, lines FROM core.nearby_places WHERE hotel_id = :h"
+        " ORDER BY distance_m",
         h=hid,
-    ).one()
-    assert (place.kind, place.status, place.lines) == ("subway_station", "candidate", None)
-    assert place.name == "49 St"
+    ).all()
+    assert [(p.kind, p.status, p.lines) for p in place] == [
+        ("subway_station", "candidate", None)
+    ] * 3
+    assert place[0].name == "49 St"
     run = q(
         db,
         "SELECT model, status::text, output_summary FROM pipeline.agent_runs WHERE hotel_id = :h AND agent_role = 'system'",
         h=hid,
     ).one()
     assert (run.model, run.status) == ("none", "succeeded")
-    assert run.output_summary["claims_written"] == 4
+    assert run.output_summary["claims_written"] == 8
     fetched_by = (
         q(
             db,

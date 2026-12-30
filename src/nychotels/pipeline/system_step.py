@@ -7,12 +7,12 @@ else the explorer's; plus its ZIP if claimed), one system run:
    so each response is a snapshot;
 2. claims `geo` and `neighborhood_id` from the GeoSearch snapshot (the quote is the matched
    coordinates fragment; the neighborhood is the NTA polygon containing that point);
-3. creates the nearest `subway_station` candidate row (stations dataset, complexes merged)
-   and claims its `walk_minutes` and `lines` (the quote is the nearest stop's record);
+3. records the three closest subway stations (`pipeline/stations.py`: rows, `walk_minutes`
+   and `lines` claims from the stations dataset);
 4. cross-checks each claim against the second source through `record_check`, which
-   derives the verdict: `geo`/`neighborhood_id` from the Nominatim point, the station facts
-   from the GTFS dataset at the same point. Both subway datasets are MTA-published, so that
-   check is consistency, not independence.
+   derives the verdict: `geo`/`neighborhood_id` from the Nominatim point, each station's
+   facts from the GTFS dataset. Both subway datasets are MTA-published, so that check is
+   consistency, not independence.
 
 All writes go through `evidence/record.py`. The system run may verify only its own claims
 (the `verifications_independent` trigger enforces it). The seed address is never used.
@@ -20,7 +20,6 @@ All writes go through `evidence/record.py`. The system run may verify only its o
 
 from __future__ import annotations
 
-import csv
 import re
 import uuid
 from collections import Counter
@@ -33,18 +32,16 @@ from nychotels.domain.models import (
     EntityType,
     Geo,
     NewClaim,
-    PlaceKind,
 )
 from nychotels.domain.text import normalize_address
 from nychotels.pipeline.claim_tally import ClaimTally
 from nychotels.pipeline.code_runner import CodeRunner
 from nychotels.pipeline.roles import RunnerContext, TaskInput
+from nychotels.pipeline.stations import record_stations
 from nychotels.sources.geocode import Geocode, GeocodeMiss, GeoSearch, Nominatim, distance_m
 from nychotels.sources.neighborhoods import neighborhood_for
-from nychotels.sources.subway import Dataset, NearestStation, nearest_station, register_datasets
 from nychotels.store.catalog_repo import NeighborhoodRepo
 from nychotels.store.evidence_repo import ClaimRepo
-from nychotels.store.hotel_repo import NearbyPlaceRepo
 
 SYSTEM_VERSION = "system-1"
 RETRYABLE_MISSES = frozenset({"dns", "network", "http_status", "run_cap"})
@@ -68,20 +65,6 @@ def nominatim_fragment(body: str) -> str | None:
         return None
     start, end = min(lat.start(), lon.start()), max(lat.end(), lon.end())
     return body[start:end] if end - start <= MAX_FRAGMENT else None
-
-
-def csv_record(body: str, point: Geo) -> str | None:
-    """The CSV line whose fields include exactly this stop's latitude and longitude."""
-    for line in body.splitlines():
-        numbers: set[float] = set()
-        for cell in next(csv.reader([line]), []):
-            try:
-                numbers.add(float(cell))
-            except ValueError:
-                continue
-        if point.lat in numbers and point.lng in numbers:
-            return line
-    return None
 
 
 def pick_address(values: Sequence[str], human: Sequence[str] = ()) -> str | None:
@@ -134,7 +117,7 @@ class SystemRunner(CodeRunner):
 
         geo_quote = geosearch_fragment(ctx.snapshots.raw(primary.snapshot_id))
         self._location(task, ctx, t, primary, second, geo_quote)
-        self._station(task, ctx, t, primary.geo)
+        record_stations(task.hotel_id, primary.geo, ctx, t)
         return None
 
     def _location(
@@ -184,40 +167,3 @@ class SystemRunner(CodeRunner):
         if match is None or match.slug is None:
             return None
         return NeighborhoodRepo(ctx.conn).ids_by_slug().get(match.slug)
-
-    def _station(self, task: TaskInput, ctx: RunnerContext, t: ClaimTally, point: Geo) -> None:
-        store = ctx.snapshots
-        snaps = register_datasets(ctx.fetcher.store)
-        near = nearest_station(point.lat, point.lng, Dataset.STATIONS)
-        other = nearest_station(point.lat, point.lng, Dataset.GTFS)
-        place_id = NearbyPlaceRepo(ctx.conn).add_candidate(
-            task.hotel_id, PlaceKind.SUBWAY_STATION, near.name
-        )
-        quote = _record(store.raw(snaps[Dataset.STATIONS].id), near)
-        quote2 = _record(store.raw(snaps[Dataset.GTFS].id), other)
-        why = (
-            f"GTFS nearest {other.name}, {other.distance_m:.0f} m "
-            "(same publisher as the stations dataset: a consistency check)"
-        )
-        facts: list[tuple[str, JsonValue, JsonValue]] = [
-            ("walk_minutes", near.walk_minutes, other.walk_minutes),
-            ("lines", list(near.lines), list(other.lines)),
-        ]
-        for attribute, value, observed in facts:
-            claim_id = t.claim(
-                NewClaim(
-                    hotel_id=task.hotel_id,
-                    entity_type=EntityType.NEARBY_PLACE,
-                    entity_id=place_id,
-                    attribute=attribute,
-                    value=value,
-                    snapshot_id=snaps[Dataset.STATIONS].id,
-                    evidence_excerpt=quote or "(no station record)",
-                    agent_run_id=t.run_id,
-                )
-            )
-            t.check(claim_id, observed, quote2, snaps[Dataset.GTFS].id, why)
-
-
-def _record(body: str, station: NearestStation) -> str | None:
-    return csv_record(body, station.geo)
