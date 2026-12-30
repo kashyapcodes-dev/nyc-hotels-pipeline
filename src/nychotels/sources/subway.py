@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from functools import cache
 from pathlib import Path
+from typing import NamedTuple
 
 from pydantic import BaseModel, ConfigDict
 
@@ -89,25 +90,48 @@ class _Complex:
         return tuple(sorted(set().union(*(s.lines for s in self.stops))))
 
 
+class Candidate(NamedTuple):
+    """A station to record, and the GTFS complex next to it that cross-checks its facts.
+    Both distances and walk times are from the query point."""
+
+    station: NearestStation
+    check: NearestStation
+
+
 def nearest_station(lat: float, lng: float, dataset: Dataset) -> NearestStation:
-    point = Geo(lat=lat, lng=lng)
-    best: tuple[float, _Complex, _Stop] | None = None
+    """The dataset's complex closest to the point."""
+    return _ranked(Geo(lat=lat, lng=lng), dataset)[0]
+
+
+def station_candidates(point: Geo, count: int) -> list[Candidate]:
+    """The `count` closest complexes of the stations dataset, ordered by (distance,
+    complex_id), each paired with the GTFS complex nearest its coordinates."""
+    gtfs = {s.complex_id: s for s in _ranked(point, Dataset.GTFS)}
+    return [
+        Candidate(s, gtfs[nearest_station(s.geo.lat, s.geo.lng, Dataset.GTFS).complex_id])
+        for s in _ranked(point, Dataset.STATIONS)[:count]
+    ]
+
+
+def _ranked(point: Geo, dataset: Dataset) -> list[NearestStation]:
+    """Every complex, measured to its member stop closest to `point`, nearest first."""
+    found: list[NearestStation] = []
     for cx in _complexes(dataset):
-        for stop in cx.stops:
-            d = haversine_m(point, stop.geo)
-            if best is None or d < best[0]:
-                best = (d, cx, stop)
-    assert best is not None, f"{dataset} has no stations"
-    d, cx, stop = best
-    return NearestStation(
-        dataset=dataset,
-        complex_id=cx.id,
-        name=cx.name,
-        lines=cx.lines,
-        geo=stop.geo,
-        distance_m=round(d, 1),
-        walk_minutes=walk_minutes(d),
-    )
+        stop = min(cx.stops, key=lambda s: haversine_m(point, s.geo))
+        d = haversine_m(point, stop.geo)
+        found.append(
+            NearestStation(
+                dataset=dataset,
+                complex_id=cx.id,
+                name=cx.name,
+                lines=cx.lines,
+                geo=stop.geo,
+                distance_m=round(d, 1),
+                walk_minutes=walk_minutes(d),
+            )
+        )
+    assert found, f"{dataset} has no stations"
+    return sorted(found, key=lambda s: (s.distance_m, s.complex_id))
 
 
 def register_datasets(store: SnapshotStore) -> dict[Dataset, Snapshot]:

@@ -373,6 +373,20 @@ class ReviewRepo:
             ).scalars()
         )
 
+    def add(
+        self,
+        hotel_id: uuid.UUID,
+        reason: ReviewReason,
+        claim_id: uuid.UUID,
+        detail: dict[str, JsonValue],
+    ) -> uuid.UUID:
+        """Open an item a person asked for (the gate's own come from its publication writes)."""
+        return self.conn.execute(
+            insert(ReviewItem)
+            .values(hotel_id=hotel_id, reason=reason, claim_id=claim_id, detail=detail)
+            .returning(ReviewItem.id)
+        ).scalar_one()
+
     def resolve(
         self,
         item_id: uuid.UUID,

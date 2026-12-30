@@ -3,7 +3,7 @@
 - `models`: `ReviewError`, `Resolution`, `Regated`, `ItemView`.
 - `deps`: `ReviewDeps` wiring, `check_serve`, `ServeRefused`.
 - `queries`: the read side (open items, one item's view, the one-line summary).
-- `actions`: the writes (approve, correct, research again, reject hotel, retry, hint, note).
+- `actions`: the writes (approve, correct, research again, reject hotel, retry, hint, note, station).
 
 The public API is re-exported here (`__all__`), so callers keep `from nychotels.pipeline import review`.
 """
@@ -13,6 +13,7 @@ from __future__ import annotations
 from nychotels.pipeline.review.actions import (
     MAX_LINKS,
     RUN_HINT,
+    accept_station,
     apply_note,
     approve,
     correct,
@@ -58,6 +59,7 @@ __all__ = [
     "ReviewDeps",
     "ReviewError",
     "ServeRefused",
+    "accept_station",
     "apply_note",
     "approve",
     "check_serve",

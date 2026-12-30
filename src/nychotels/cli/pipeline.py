@@ -16,7 +16,7 @@ from nychotels.domain.roles import DbRole
 from nychotels.harness.tracing import trace_url
 from nychotels.obs.explain import explain
 from nychotels.obs.explain import render as render_explanation
-from nychotels.pipeline import live_check, session
+from nychotels.pipeline import gate, live_check, session, stations
 from nychotels.pipeline import refresh as refresh_mod
 from nychotels.pipeline.orchestrator import RunOptions
 from nychotels.pipeline.roles import (
@@ -27,7 +27,7 @@ from nychotels.pipeline.roles import (
     VerifierRunner,
 )
 from nychotels.pipeline.system_step import SystemRunner
-from nychotels.settings import load_settings
+from nychotels.settings import load_neighborhoods, load_settings, load_sources
 from nychotels.sources.snapshots import SnapshotStore
 from nychotels.store.db import make_engine
 from nychotels.store.evidence_repo import ClaimRepo, VerificationRepo
@@ -271,3 +271,25 @@ def explain_cmd(slug: str, json_: Annotated[bool, typer.Option("--json")] = Fals
             typer.echo(str(e), err=True)
             raise typer.Exit(code=1) from None
     typer.echo(result.model_dump_json(indent=2) if json_ else render_explanation(result))
+
+
+def backfill_stations_cmd() -> None:
+    """Give every published hotel its 2nd and 3rd subway station. Free: no model, no network."""
+    settings = load_settings()
+    deps = gate.GateDeps(
+        engine=make_engine(settings.runtime.db_url(DbRole.OWNER)),
+        scoring=settings.scoring,
+        sources=load_sources(),
+        neighborhoods=load_neighborhoods(),
+        refresh_window_days=settings.refresh.window_days,
+    )
+    with traced():
+        report = stations.backfill(deps)
+    for slug in report.recorded:
+        typer.echo(f"{slug}: stations recorded")
+    for slug, why in report.left:
+        typer.echo(f"{slug}: left unchanged: {why}")
+    typer.echo(
+        f"recorded {len(report.recorded)}  already current {len(report.skipped)}  "
+        f"left unchanged {len(report.left)}"
+    )

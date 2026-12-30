@@ -22,18 +22,17 @@ from nychotels.domain.base import FrozenModel
 from nychotels.domain.models import (
     ClaimStatus,
     EntityType,
-    PlaceKind,
     SummaryStatus,
 )
 from nychotels.store.models import (
     Claim,
     HotelSummary,
-    NearbyPlace,
     Neighborhood,
     Snapshot,
     Source,
     StatementCitation,
     SummaryStatement,
+    closest_station,
 )
 
 
@@ -95,11 +94,13 @@ class SummaryRepo:
             .where(
                 Claim.hotel_id == hotel_id,
                 Claim.status == ClaimStatus.ACCEPTED,
-                # local places (spec 15) are not summary facts: only the subway station is
+                # the only place a summary describes is the closest subway station
                 or_(
                     Claim.entity_type != EntityType.NEARBY_PLACE,
                     Claim.entity_id.in_(
-                        select(NearbyPlace.id).where(NearbyPlace.kind == PlaceKind.SUBWAY_STATION)
+                        select(closest_station.c.place_id).where(
+                            closest_station.c.hotel_id == hotel_id
+                        )
                     ),
                 ),
             )

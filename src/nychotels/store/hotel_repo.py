@@ -10,7 +10,7 @@ import uuid
 from collections.abc import Collection, Sequence
 from typing import Any
 
-from sqlalchemy import Connection, func, select, update
+from sqlalchemy import Connection, func, select, text, update
 from sqlalchemy import column as sa_column
 from sqlalchemy import table as sa_table
 from sqlalchemy.dialects.postgresql import insert
@@ -38,6 +38,7 @@ from nychotels.store.models import (
     Source,
     Task,
     Verification,
+    closest_station,
 )
 
 
@@ -261,21 +262,100 @@ class NearbyPlaceRepo:
         self.conn = conn
 
     def add_candidate(self, hotel_id: uuid.UUID, kind: PlaceKind, name: str) -> uuid.UUID:
-        """Insert a `candidate` row (identity only); returns the existing id if present."""
-        stmt = (
-            insert(NearbyPlace)
-            .values(hotel_id=hotel_id, kind=kind, name=name)
-            .on_conflict_do_nothing(index_elements=["hotel_id", "kind", "name"])
-            .returning(NearbyPlace.id)
-        )
-        new_id = self.conn.execute(stmt).scalar_one_or_none()
-        if new_id is not None:
-            return new_id
-        return self.conn.execute(
-            select(NearbyPlace.id).where(
+        """Insert a `candidate` row (identity only); returns the existing id if present.
+
+        A station name can belong to several rows (one per complex): the closest one is returned.
+        """
+        existing = (
+            select(NearbyPlace.id)
+            .where(
                 NearbyPlace.hotel_id == hotel_id, NearbyPlace.kind == kind, NearbyPlace.name == name
             )
-        ).scalar_one()
+            .order_by(NearbyPlace.distance_m.nulls_last(), NearbyPlace.mta_complex_id)
+            .limit(1)
+        )
+        stmt = insert(NearbyPlace).values(hotel_id=hotel_id, kind=kind, name=name)
+        if kind == PlaceKind.SUBWAY_STATION:
+            found = self.conn.execute(existing).scalar_one_or_none()
+            if found is not None:
+                return found
+        else:
+            # literal predicate: a bound parameter cannot infer the partial index
+            stmt = stmt.on_conflict_do_nothing(
+                index_elements=["hotel_id", "kind", "name"],
+                index_where=text("kind <> 'subway_station'"),
+            )
+        new_id = self.conn.execute(stmt.returning(NearbyPlace.id)).scalar_one_or_none()
+        return new_id if new_id is not None else self.conn.execute(existing).scalar_one()
+
+    def closest_station(self, hotel_id: uuid.UUID) -> uuid.UUID | None:
+        """The station the hotel is judged on (`core.v_closest_station`); None when none."""
+        v = closest_station.c
+        return self.conn.execute(
+            select(v.place_id).where(v.hotel_id == hotel_id)
+        ).scalar_one_or_none()
+
+    def current_complexes(self, hotel_id: uuid.UUID) -> set[str]:
+        """Complex ids of the hotel's current subway rows (those with a distance)."""
+        found = self.conn.execute(
+            select(NearbyPlace.mta_complex_id).where(
+                NearbyPlace.hotel_id == hotel_id,
+                NearbyPlace.kind == PlaceKind.SUBWAY_STATION,
+                NearbyPlace.distance_m.is_not(None),
+            )
+        ).scalars()
+        return {c for c in found if c is not None}
+
+    def station_at(self, hotel_id: uuid.UUID, rank: int) -> uuid.UUID | None:
+        """The current station at this position (1 = closest) by distance, then complex id."""
+        return self.conn.execute(
+            select(NearbyPlace.id)
+            .where(
+                NearbyPlace.hotel_id == hotel_id,
+                NearbyPlace.kind == PlaceKind.SUBWAY_STATION,
+                NearbyPlace.distance_m.is_not(None),
+            )
+            .order_by(NearbyPlace.distance_m, NearbyPlace.mta_complex_id)
+            .offset(rank - 1)
+            .limit(1)
+        ).scalar_one_or_none()
+
+    def sync_stations(
+        self, hotel_id: uuid.UUID, stations: Sequence[tuple[str, str, float]]
+    ) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
+        """Make `stations` (complex id, name, distance in metres; nearest first, one per
+        complex) the hotel's current subway rows. A row is matched by complex id, else a row
+        without one (made before stations had ids) by name, else inserted. Every other subway
+        row loses its distance. Returns the ids in the order of `stations`, and the other
+        rows' ids."""
+        rows = self.conn.execute(
+            select(NearbyPlace.id, NearbyPlace.name, NearbyPlace.mta_complex_id)
+            .where(NearbyPlace.hotel_id == hotel_id, NearbyPlace.kind == PlaceKind.SUBWAY_STATION)
+            .order_by(NearbyPlace.created_at, NearbyPlace.id)
+        ).all()
+        by_complex = {r.mta_complex_id: r.id for r in rows if r.mta_complex_id is not None}
+        unidentified = {r.name: r.id for r in rows if r.mta_complex_id is None}
+        ids: list[uuid.UUID] = []
+        for complex_id, name, distance_m in stations:
+            values = {"name": name, "mta_complex_id": complex_id, "distance_m": distance_m}
+            place_id = by_complex.get(complex_id) or unidentified.pop(name, None)
+            if place_id is None:
+                place_id = self.conn.execute(
+                    insert(NearbyPlace)
+                    .values(hotel_id=hotel_id, kind=PlaceKind.SUBWAY_STATION, **values)
+                    .returning(NearbyPlace.id)
+                ).scalar_one()
+            else:
+                self.conn.execute(
+                    update(NearbyPlace).where(NearbyPlace.id == place_id).values(**values)
+                )
+            ids.append(place_id)
+        others = [r.id for r in rows if r.id not in ids]
+        if others:
+            self.conn.execute(
+                update(NearbyPlace).where(NearbyPlace.id.in_(others)).values(distance_m=None)
+            )
+        return ids, others
 
     def identity(self, place_id: uuid.UUID) -> tuple[PlaceKind, str]:
         """(kind, name) of a place row."""
