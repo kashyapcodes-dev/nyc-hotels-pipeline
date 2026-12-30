@@ -147,3 +147,15 @@ def test_redirect_onto_excluded_domain_is_recorded(spans: InMemorySpanExporter) 
     )
     a = attrs_of(spans, url)
     assert (a["nychotels.outcome"], a["nychotels.reason"]) == ("refused", "excluded_redirect")
+
+
+def test_ac10_long_detail_is_truncated_to_200_chars(spans: InMemorySpanExporter) -> None:
+    url = "https://long-test.com/a"
+    call(FetchFailed(url=url, reason="http_status", status=500, detail="x" * 500), url)
+    assert attrs_of(spans, url)["nychotels.detail"] == "x" * 200
+
+
+def test_ac10_empty_detail_is_recorded_as_absent(spans: InMemorySpanExporter) -> None:
+    url = "https://empty-test.com/a"
+    call(FetchFailed(url=url, reason="network", detail=""), url)
+    assert "nychotels.detail" not in attrs_of(spans, url)
