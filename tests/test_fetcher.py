@@ -306,6 +306,43 @@ def test_blocked_host_is_skipped_after_limit_and_span_records_status(
     assert failed[0].status.status_code.name == "ERROR"
 
 
+@pytest.mark.parametrize("status", [401, 403])
+@respx.mock(assert_all_called=False)
+def test_server_header_is_logged_on_401_and_403(
+    respx_mock: respx.MockRouter,
+    db: Connection,
+    tmp_path: Path,
+    spans: InMemorySpanExporter,
+    status: int,
+) -> None:
+    host = f"server-{status}-test.com"
+    respx_mock.get(f"https://{host}/robots.txt").respond(404)
+    respx_mock.get(f"https://{host}/p").respond(status, headers={"server": "cloudflare"})
+    got = run(make_fetcher(db, tmp_path), f"https://{host}/p")
+    assert isinstance(got, FetchFailed) and got.status == status
+    assert got.detail == "server=cloudflare"
+    span_attrs = [
+        s.attributes or {}
+        for s in flushed(spans)
+        if s.name == "fetch" and (s.attributes or {}).get("nychotels.url") == f"https://{host}/p"
+    ]
+    assert span_attrs and span_attrs[0]["nychotels.detail"] == "server=cloudflare"
+    assert span_attrs[0]["nychotels.http_status"] == status
+
+
+@respx.mock(assert_all_called=False)
+def test_server_header_only_on_401_403_and_only_when_sent(
+    respx_mock: respx.MockRouter, db: Connection, tmp_path: Path
+) -> None:
+    respx_mock.get("https://plain-test.com/robots.txt").respond(404)
+    respx_mock.get("https://plain-test.com/gone").respond(404, headers={"server": "nginx"})
+    respx_mock.get("https://plain-test.com/nohdr").respond(403)
+    f = make_fetcher(db, tmp_path)
+    gone, nohdr = run(f, "https://plain-test.com/gone"), run(f, "https://plain-test.com/nohdr")
+    assert isinstance(gone, FetchFailed) and gone.detail == ""
+    assert isinstance(nohdr, FetchFailed) and nohdr.detail == ""
+
+
 @respx.mock(assert_all_called=False)
 def test_404_does_not_trip_the_host_breaker(
     respx_mock: respx.MockRouter, db: Connection, tmp_path: Path

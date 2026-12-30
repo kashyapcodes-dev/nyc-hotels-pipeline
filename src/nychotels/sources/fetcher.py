@@ -114,6 +114,7 @@ class _Response:
     charset: str | None
     body: bytes
     location: str | None = None  # set on a redirect
+    server: str = ""  # `Server` response header; logged when a host turns us away (401/403)
 
 
 class Fetcher:
@@ -199,7 +200,9 @@ class Fetcher:
         else:
             self._block_streak.pop(domain, None)
         if not 200 <= got.status < 300:
-            return FetchFailed(url=url, reason="http_status", status=got.status)
+            turned_away = got.status in (401, 403) and got.server
+            detail = f"server={got.server}" if turned_away else ""
+            return FetchFailed(url=url, reason="http_status", status=got.status, detail=detail)
         kind = _body_kind(got.content_type)
         if kind is None:
             return FetchFailed(
@@ -280,7 +283,14 @@ class Fetcher:
                     if len(body) > max_bytes:
                         return FetchFailed(url=url, reason="too_large", status=r.status_code)
                 ctype = r.headers.get("content-type", "")
-                return _Response(url, r.status_code, ctype, r.charset_encoding, bytes(body))
+                return _Response(
+                    url,
+                    r.status_code,
+                    ctype,
+                    r.charset_encoding,
+                    bytes(body),
+                    server=r.headers.get("server", ""),
+                )
         except httpx.HTTPError as e:
             return FetchFailed(url=url, reason="network", detail=type(e).__name__)
 

@@ -21,7 +21,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from nychotels.domain.text import registrable_domain
 from nychotels.harness.tools import Tool, ToolContext, ToolOutput
-from nychotels.sources.fetcher import FetchRefused
+from nychotels.harness.tracing import set_current_attrs
+from nychotels.sources.fetcher import FetchFailed, FetchRefused
 from nychotels.sources.ports import FetchPort, SnapshotReader
 from nychotels.sources.snapshots import Snapshot
 
@@ -70,16 +71,28 @@ def fetch_page_tool(
     async def handler(args: FetchArgs, ctx: ToolContext) -> ToolOutput:
         log.attempts += 1
         domain = registrable_domain(args.url)
+        # Every path records its outcome on the tool span, so a replayed or never-requested
+        # fetch (no child `fetch` span) is still visible: outcome, reason, http_status, detail.
         if domain in excluded:
+            set_current_attrs(outcome="refused", reason="excluded_domain", detail=domain)
             return ToolOutput(text=f"Refused: {domain} is excluded for this task.")
         if len(log) >= max_fetches:
+            set_current_attrs(outcome="refused", reason="fetch_limit", detail=str(max_fetches))
             return ToolOutput(text=f"Refused: fetch limit of {max_fetches} pages reached.")
         got = await fetcher.fetch(args.url, run_id=ctx.agent_run_id)
         if not isinstance(got, Snapshot):
             kind = "refused" if isinstance(got, FetchRefused) else "failed"
+            set_current_attrs(
+                outcome=kind,
+                reason=got.reason,
+                http_status=got.status if isinstance(got, FetchFailed) else None,
+                detail=got.detail[:200] or None,
+            )
             return ToolOutput(text=f"Could not fetch ({kind}: {got.reason}).")
         if got.domain in excluded:  # redirected onto an excluded domain
+            set_current_attrs(outcome="refused", reason="excluded_redirect", detail=got.domain)
             return ToolOutput(text=f"Refused: redirected to excluded domain {got.domain}.")
+        set_current_attrs(outcome="cached" if got.cached else "fetched", domain=got.domain)
         log.add(args.url, got)
         text = snapshots.text(got.id)
         cut = "" if len(text) <= preview_chars else "\n[preview cut; full page kept]"

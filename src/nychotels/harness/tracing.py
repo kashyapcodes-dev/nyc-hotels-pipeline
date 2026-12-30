@@ -312,6 +312,11 @@ def set_attrs(s: Span, **attrs: AttributeValue | None) -> None:
             s.set_attribute(ATTR_PREFIX + key, value)
 
 
+def set_current_attrs(**attrs: AttributeValue | None) -> None:
+    """`set_attrs` on whichever span is current (no-op outside one)."""
+    set_attrs(trace.get_current_span(), **attrs)
+
+
 def current_trace_id() -> str | None:
     ctx = trace.get_current_span().get_span_context()
     return f"{ctx.trace_id:032x}" if ctx.is_valid else None
