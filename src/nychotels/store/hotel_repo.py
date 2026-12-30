@@ -10,7 +10,7 @@ import uuid
 from collections.abc import Collection, Sequence
 from typing import Any
 
-from sqlalchemy import Connection, func, select, update
+from sqlalchemy import Connection, func, select, text, update
 from sqlalchemy import column as sa_column
 from sqlalchemy import table as sa_table
 from sqlalchemy.dialects.postgresql import insert
@@ -261,21 +261,31 @@ class NearbyPlaceRepo:
         self.conn = conn
 
     def add_candidate(self, hotel_id: uuid.UUID, kind: PlaceKind, name: str) -> uuid.UUID:
-        """Insert a `candidate` row (identity only); returns the existing id if present."""
-        stmt = (
-            insert(NearbyPlace)
-            .values(hotel_id=hotel_id, kind=kind, name=name)
-            .on_conflict_do_nothing(index_elements=["hotel_id", "kind", "name"])
-            .returning(NearbyPlace.id)
-        )
-        new_id = self.conn.execute(stmt).scalar_one_or_none()
-        if new_id is not None:
-            return new_id
-        return self.conn.execute(
-            select(NearbyPlace.id).where(
+        """Insert a `candidate` row (identity only); returns the existing id if present.
+
+        A station name can belong to several rows (one per complex): the closest one is returned.
+        """
+        existing = (
+            select(NearbyPlace.id)
+            .where(
                 NearbyPlace.hotel_id == hotel_id, NearbyPlace.kind == kind, NearbyPlace.name == name
             )
-        ).scalar_one()
+            .order_by(NearbyPlace.distance_m.nulls_last(), NearbyPlace.mta_complex_id)
+            .limit(1)
+        )
+        stmt = insert(NearbyPlace).values(hotel_id=hotel_id, kind=kind, name=name)
+        if kind == PlaceKind.SUBWAY_STATION:
+            found = self.conn.execute(existing).scalar_one_or_none()
+            if found is not None:
+                return found
+        else:
+            # literal predicate: a bound parameter cannot infer the partial index
+            stmt = stmt.on_conflict_do_nothing(
+                index_elements=["hotel_id", "kind", "name"],
+                index_where=text("kind <> 'subway_station'"),
+            )
+        new_id = self.conn.execute(stmt.returning(NearbyPlace.id)).scalar_one_or_none()
+        return new_id if new_id is not None else self.conn.execute(existing).scalar_one()
 
     def identity(self, place_id: uuid.UUID) -> tuple[PlaceKind, str]:
         """(kind, name) of a place row."""

@@ -22,6 +22,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Identity,
+    Index,
     Integer,
     Numeric,
     SmallInteger,
@@ -30,6 +31,7 @@ from sqlalchemy import (
     Time,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, ENUM, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -175,7 +177,24 @@ class Hotel(Base):
 
 class NearbyPlace(Base):
     __tablename__ = "nearby_places"
-    __table_args__ = (UniqueConstraint("hotel_id", "kind", "name"), {"schema": "core"})
+    __table_args__ = (
+        Index(
+            "nearby_places_station_uq",
+            "hotel_id",
+            "mta_complex_id",
+            unique=True,
+            postgresql_where=text("kind = 'subway_station'"),
+        ),
+        Index(
+            "nearby_places_name_uq",
+            "hotel_id",
+            "kind",
+            "name",
+            unique=True,
+            postgresql_where=text("kind <> 'subway_station'"),
+        ),
+        {"schema": "core"},
+    )
     id: Mapped[uuid.UUID] = uuid_pk()
     hotel_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core.hotels.id", ondelete="CASCADE"))
     status: Mapped[EntityStatus] = mapped_column(
@@ -190,6 +209,9 @@ class NearbyPlace(Base):
     category_detail: Mapped[str | None] = mapped_column(Text)
     inspection_grade: Mapped[str | None] = mapped_column(CHAR(1))
     inspection_date: Mapped[date | None] = mapped_column(Date)
+    # subway stations (issue #7, migration 022): the station's identity and straight-line metres
+    mta_complex_id: Mapped[str | None] = mapped_column(Text)
+    distance_m: Mapped[Decimal | None] = mapped_column(Numeric(7, 1))
     created_at: Mapped[datetime] = ts_now()
     updated_at: Mapped[datetime] = ts_now()
 
