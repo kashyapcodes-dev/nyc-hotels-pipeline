@@ -177,10 +177,10 @@ Fees come from verified `hotel_fees`; taxes come from `core.tax_rules` (dated, s
 
 ## Local places (spec 15)
 
-- `core.place_kind` gains `restaurant, cafe, bar, attraction, grocery`; `pipeline.agent_role` gains `places` (migration 010). `core.nearby_places` gains `category_detail text`, `inspection_grade char(1) CHECK (A, B, C)`, `inspection_date date` (migration 011). `UNIQUE (hotel_id, kind, name)` stays.
+- `core.place_kind` gains `restaurant, cafe, bar, attraction, grocery`; `pipeline.agent_role` gains `places` (migration 010). `core.nearby_places` gains `category_detail text`, `inspection_grade char(1) CHECK (A, B, C)`, `inspection_date date` (migration 011). `UNIQUE (hotel_id, kind, name)` stays (until migration 022, see Subway stations).
 - `evidence.field_policies` gains `authority_of_record boolean`; rows `category_detail`, `inspection_grade` (owner `places`, optional, `min_sources` 1, threshold 0.85, TTL 90, authority true); `walk_minutes` TTL 90.
 - Trigger `verifications_independent` generalised: a `system` or `places` run verifies only claims authored by a `system` or `places` run; others need a `verifier` run.
-- `pipeline.v_queue_places` (published hotels with accepted `geo`, no `places` task in 90 days); `v_queue_verification` skips system-class authors; `v_queue_summary` is triggered only by subway place claims; `v_queue_reverify` adds `place_kind`; `content.v_published_places(hotel_id, place_id, kind, name, category_detail, inspection_grade, inspection_date, walk_minutes)` (verified places with a live accepted `walk_minutes`, published hotels); `content.v_public_provenance` appends `place_kind`, `place_name`.
+- `pipeline.v_queue_places` (published hotels with accepted `geo`, no `places` task in 90 days); `v_queue_verification` skips system-class authors; `v_queue_summary` is triggered only by subway place claims (since migration 022, the closest station's); `v_queue_reverify` adds `place_kind`; `content.v_published_places(hotel_id, place_id, kind, name, category_detail, inspection_grade, inspection_date, walk_minutes)` (verified places with a live accepted `walk_minutes`, published hotels); `content.v_public_provenance` appends `place_kind`, `place_name`.
 - Grants: `app_pipeline` on `v_queue_places`; `app_web` on `v_published_places` and `v_public_provenance` only.
 
 ## Airport access (spec 16)
@@ -204,6 +204,20 @@ Derived values, not claims: computed by code from the hotel's accepted `geo` (`h
 - `ops.retro_findings(id uuid pk default gen_random_uuid(), batch text, category text, title text, recommendation text, evidence jsonb, eval_case_skeleton jsonb, status text default 'open', decided_at timestamptz, note text, applied_commit text, agent_run_id uuid, created_at timestamptz default now())`. `category` CHECK in `prompt, source_tier, comparator, threshold, eval_case, other`; `status` CHECK in `open, accepted, dismissed`; `evidence` is `{signal_ids: [...], trace_ids: [...]}` with CHECK `jsonb_array_length(evidence->'signal_ids') >= 1`. Index `(batch, status)`.
 - Trigger `retro_findings_guard`: rows whose status is not `open` cannot be deleted; `batch, category, title, recommendation, evidence, eval_case_skeleton` cannot change after insert.
 - `pipeline.agent_role` gains `retro` (migration 018, own file). Grants: `app_pipeline` SELECT, INSERT, DELETE, and UPDATE on `status, decided_at, note, applied_commit` only; `app_web` none.
+
+## Subway stations (issue #7, migration 022)
+
+A hotel has up to three subway rows in `core.nearby_places`: the 3 station complexes closest to it. A 4th never replaces one that fails.
+
+- **Columns.** `mta_complex_id text` (the station's identity) and `distance_m numeric(7,1)` (straight-line metres from the hotel: ordering only, never shown, in no public view). Rank is not stored: it is the order of `distance_m`. `distance_m` is set only while the station is among the 3.
+- **Uniqueness** (replaces `UNIQUE (hotel_id, kind, name)`): partial unique indexes `nearby_places_station_uq (hotel_id, mta_complex_id) WHERE kind = 'subway_station'` and `nearby_places_name_uq (hotel_id, kind, name) WHERE kind <> 'subway_station'`. Two complexes can share a name, so they are two rows.
+- **Retirement.** A station that leaves the 3 keeps its row, loses `distance_m` and has its claims superseded. A returning station reuses its row. A pre-022 row (no complex id) is adopted by the closest candidate of the same name.
+- **`core.v_closest_station(hotel_id, place_id)`**: the one definition of a hotel's closest station, ordered by `distance_m NULLS LAST, mta_complex_id, walk_minutes, id`. A measured row counts even without claims, so a rejected closest station is never replaced by the 2nd; an unmeasured (pre-022) row counts only while it has a live claim. SELECT to `app_pipeline` only.
+- **Verified.** A station row is `verified` only when both `lines` and `walk_minutes` are accepted. Only the closest is required to publish; a failing 2nd or 3rd stays `candidate` and raises no review item (`hotels review accept-station` accepts it).
+- **`content.v_published_hotels`**: `nearest_subway` is the first verified station by distance; new last column `subway_stations`, a JSON array of the verified stations, nearest first, entries `{name, lines, walk_minutes, place_id}` (`place_id` since migration 023: `core.nearby_places.id`, never NULL, stable per station complex), `[]` when none. Existing columns keep their names and shapes.
+- **`content.v_public_provenance`**: a station fact names its station in `place_name`; migration 023 appends the last column `place_id uuid`, the `nearby_places` row of a place fact (station or other place; matches `subway_stations[].place_id` and `v_published_places.place_id`), NULL for every other row. Two same-named stations are told apart by `place_id`. A left-out station that is still among the 3 keeps its facts listed with their status; a retired station's superseded claims are not listed.
+- **`pipeline.v_queue_summary`** (queue rule): among place claims only the closest station's re-queue a summary, and the summary input holds no other station.
+- **Trigger `claims_touch`** (on `evidence.claims`): fires only `WHEN (OLD.* IS DISTINCT FROM NEW.*)`, so a gate run that rewrites a claim unchanged does not bump `updated_at` and re-queue the hotel.
 
 ## Roles
 
@@ -253,6 +267,8 @@ Migrations are plain SQL files `db/migrations/NNN_name.sql`, applied in order an
 | `018_agent_role_retro.sql` | 22 | `pipeline.agent_role` gains `retro` (own file) |
 | `019_retro_findings.sql` | 22 | `ops.retro_findings`, its guard trigger and grants (see Retro findings) |
 | `021_agent_run_web_searches.sql` | scout-empty fix | `pipeline.agent_runs.web_search_requests integer NOT NULL DEFAULT 0`: server-side searches (the `claude -p` backend searches inside the call, so `tool_calls` does not count them); telemetry only |
+| `022_subway_stations.sql` | issue #7 | `core.nearby_places.mta_complex_id, distance_m`; station uniqueness by complex; `core.v_closest_station`; `content.v_published_hotels` (`nearest_subway` by distance, appends `subway_stations`); `v_queue_summary` replaced; `claims_touch` recreated (see Subway stations) |
+| `023_station_place_id.sql` | issue #7 | `content.v_published_hotels` (`subway_stations` entries gain `place_id`); `v_public_provenance` appends `place_id` (see Subway stations) |
 
 ## Open decisions
 

@@ -4,12 +4,18 @@ domain columns or publishes a hotel. There is no flag that skips it.
 `evaluate(hotel_id, deps)` runs one transaction: load → `decide()` (pure, in
 `pipeline/gate_decide.py`: scoring, official-domain promotion, winners, hard rejects, publish
 rule) → `_apply()` through `store/publication.py`, which no other module imports.
+
+With `additive_to` the gate runs in the caller's transaction and may only add: it raises
+`GateRefused` (the caller rolls back) unless the hotel stays published and every claim that was
+not `pending` keeps its status, and it writes no claim but the pending ones, no official-domain
+promotion and no review row.
 """
 
 from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -25,6 +31,7 @@ from nychotels.harness.tracing import current_trace_id, set_attrs, span
 from nychotels.pipeline.gate_decide import (
     DEFAULT_REFRESH_WINDOW_DAYS,
     Accepted,
+    ClaimUpdate,
     GateInput,
     Plan,
     decide,
@@ -38,6 +45,7 @@ from nychotels.pipeline.gate_decide import (
 from nychotels.settings import NeighborhoodConfig, ScoringSettings, SourcesConfig
 from nychotels.store.catalog_repo import BrandRepo
 from nychotels.store.gate_rows import PolicyRow, ProjectedValues
+from nychotels.store.hotel_repo import NearbyPlaceRepo
 from nychotels.store.publication import PublicationRepo
 
 # columns whose key inside a multi-column value is not the column name minus the attribute prefix
@@ -69,9 +77,17 @@ class GateResult(FrozenModel):
     promoted: str | None = None  # the official domain this run promoted to tier 1
 
 
-def evaluate(hotel_id: uuid.UUID, deps: GateDeps) -> GateResult:
-    """Score the hotel's live claims, decide and apply, atomically."""
-    with span("stage.gate", hotel_id=str(hotel_id)) as s, deps.engine.begin() as conn:
+class GateRefused(Exception):
+    """An additive evaluation would have changed something already decided."""
+
+
+def evaluate(
+    hotel_id: uuid.UUID, deps: GateDeps, *, additive_to: Connection | None = None
+) -> GateResult:
+    """Score the hotel's live claims, decide and apply, atomically. `additive_to`: see the
+    module docstring."""
+    transaction = deps.engine.begin() if additive_to is None else nullcontext(additive_to)
+    with span("stage.gate", hotel_id=str(hotel_id)) as s, transaction as conn:
         set_context(
             conn,
             actor="gate",
@@ -84,6 +100,7 @@ def evaluate(hotel_id: uuid.UUID, deps: GateDeps) -> GateResult:
         inputs = GateInput(
             hotel_id=hotel_id,
             claims=repo.live_claims(hotel_id),
+            station=NearbyPlaceRepo(conn).closest_station(hotel_id),
             policies=repo.policies(),
             published=repo.published_others(hotel_id),
             now=datetime.now(UTC),
@@ -92,7 +109,11 @@ def evaluate(hotel_id: uuid.UUID, deps: GateDeps) -> GateResult:
             window_days=deps.refresh_window_days,
         )
         plan = decide(inputs, deps.scoring, deps.sources, deps.neighborhoods)
-        _apply(conn, hotel_id, plan, _policy_version(inputs.policies, deps.scoring), deps)
+        additive = additive_to is not None
+        if additive:
+            plan = _additions(inputs, plan)
+        version = _policy_version(inputs.policies, deps.scoring)
+        _apply(conn, hotel_id, plan, version, deps, additive=additive)
         set_attrs(
             s,
             decision=plan.decision.value,
@@ -108,6 +129,24 @@ def evaluate(hotel_id: uuid.UUID, deps: GateDeps) -> GateResult:
         failing=[r.attribute for r in plan.reviews if r.attribute in plan.required],
         promoted=plan.promote_domain,
     )
+
+
+def _additions(inputs: GateInput, plan: Plan) -> Plan:
+    """`plan` reduced to the pending claims' updates; `GateRefused` if it would do more."""
+    if plan.decision is not Decision.PUBLISHED:
+        failing = ", ".join(r.attribute for r in plan.reviews) or "hard reject"
+        raise GateRefused(f"the hotel would be {plan.decision.value} ({failing})")
+    before = {c.id: c for c in inputs.claims}
+    pending: list[ClaimUpdate] = []
+    for u in plan.updates:
+        claim = before[u.claim_id]
+        if claim.status is ClaimStatus.PENDING:
+            pending.append(u)
+        elif u.status is not claim.status:
+            raise GateRefused(
+                f"a {claim.status.value} `{claim.attribute}` claim would become {u.status.value}"
+            )
+    return plan.model_copy(update={"updates": pending})
 
 
 def _policy_version(policies: Sequence[PolicyRow], scoring: ScoringSettings) -> str:
@@ -147,6 +186,8 @@ def _apply(
     plan: Plan,
     version: str,
     deps: GateDeps,
+    *,
+    additive: bool,
 ) -> None:
     repo = PublicationRepo(conn)
     # the decision goes first (same transaction, same content) so claim events can name it
@@ -161,7 +202,7 @@ def _apply(
         trace_id=current_trace_id(),
     )
     set_context(conn, decision_id=decision_id)
-    if plan.promote_domain is not None:
+    if plan.promote_domain is not None and not additive:
         repo.promote_official(plan.promote_domain)
     # losers first: at most one accepted claim per field may exist at any moment
     for u in sorted(plan.updates, key=lambda u: u.status is ClaimStatus.ACCEPTED):
@@ -176,7 +217,8 @@ def _apply(
     places: dict[uuid.UUID, dict[str, JsonValue]] = {}
     rooms: dict[uuid.UUID, dict[str, JsonValue]] = {}
     for a in plan.accepted:
-        repo.supersede_retired(hotel_id, a.claim_id)
+        if not additive:
+            repo.supersede_retired(hotel_id, a.claim_id)
         values = _columns(a)
         if a.entity_type is EntityType.HOTEL:
             hotel_columns |= values
@@ -191,9 +233,11 @@ def _apply(
         ProjectedValues(
             hotel=hotel_columns,
             places=places,
+            unverified_places=frozenset(plan.unverified_places),
             rooms=rooms,
             verified_rooms=frozenset(plan.verified_rooms),
         ),
     )
     repo.set_outcome(hotel_id, _STATUS[plan.decision], plan.confidence)
-    repo.sync_reviews(hotel_id, plan.reviews, rejected=plan.decision is Decision.REJECTED)
+    if not additive:
+        repo.sync_reviews(hotel_id, plan.reviews, rejected=plan.decision is Decision.REJECTED)

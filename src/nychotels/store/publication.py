@@ -273,7 +273,7 @@ class PublicationRepo:
     def project(self, hotel_id: uuid.UUID, values: ProjectedValues) -> None:
         """Write what the gate accepted: hotel columns, places, room types."""
         self.project_hotel(hotel_id, values.hotel)
-        self.project_places(hotel_id, values.places)
+        self.project_places(hotel_id, values.places, values.unverified_places)
         self.project_room_types(hotel_id, values.rooms, set(values.verified_rooms))
 
     def project_hotel(self, hotel_id: uuid.UUID, values: Mapping[str, Any]) -> None:
@@ -286,10 +286,13 @@ class PublicationRepo:
         )
 
     def project_places(
-        self, hotel_id: uuid.UUID, values: Mapping[uuid.UUID, Mapping[str, Any]]
+        self,
+        hotel_id: uuid.UUID,
+        values: Mapping[uuid.UUID, Mapping[str, Any]],
+        unverified: frozenset[uuid.UUID],
     ) -> None:
-        """Places with an accepted claim become `verified`; the rest revert to `candidate`.
-        Every projected column is cleared first."""
+        """Places with an accepted claim become `verified`, except those in `unverified`; the
+        rest revert to `candidate`. Every projected column is cleared first."""
         self.conn.execute(
             update(NearbyPlace)
             .where(NearbyPlace.hotel_id == hotel_id)
@@ -299,7 +302,12 @@ class PublicationRepo:
             self.conn.execute(
                 update(NearbyPlace)
                 .where(NearbyPlace.id == place_id, NearbyPlace.hotel_id == hotel_id)
-                .values(status=EntityStatus.VERIFIED, **coerce(NearbyPlace, columns))
+                .values(
+                    status=EntityStatus.CANDIDATE
+                    if place_id in unverified
+                    else EntityStatus.VERIFIED,
+                    **coerce(NearbyPlace, columns),
+                )
             )
 
     def project_room_types(

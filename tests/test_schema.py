@@ -78,6 +78,7 @@ def test_mvp_table_and_view_count(db: Connection) -> None:
         "content.v_published_review_aspects",
         "content.v_public_aspect_sources",
         "content.v_chat_search",
+        "core.v_closest_station",
     }
     assert q(db, "SELECT count(*) FROM pg_extension WHERE extname = 'vector'").scalar_one() == 0
 

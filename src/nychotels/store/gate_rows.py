@@ -80,9 +80,11 @@ class ReviewEntry(FrozenModel):
 class ProjectedValues(FrozenModel):
     """What the gate hands `PublicationRepo.project`: accepted values by target column.
     `hotel` carries `brand_id` already resolved to the brand row's id; `places` and `rooms` are
-    keyed by entity id; `verified_rooms` are the room types whose name and size were accepted."""
+    keyed by entity id; `unverified_places` stay `candidate` despite an accepted value;
+    `verified_rooms` are the room types whose name and size were accepted."""
 
     hotel: dict[str, JsonValue] = {}
     places: dict[uuid.UUID, dict[str, JsonValue]] = {}
+    unverified_places: frozenset[uuid.UUID] = frozenset()
     rooms: dict[uuid.UUID, dict[str, JsonValue]] = {}
     verified_rooms: frozenset[uuid.UUID] = frozenset()
