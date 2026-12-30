@@ -56,7 +56,7 @@ the dev database.
 
 ## Commands
 
-`hotels env check`, `db`, `seed`, `run`, `refresh`, `gather`, `verify`, `explain`,
+`hotels env check`, `db`, `seed`, `run`, `refresh`, `gather`, `verify`, `explain`, `backfill-stations`,
 `review serve` (local review UI), `review accept-station`, `harness smoke`, `sources`, `airports`, `audit`, `retro`,
 `eval`. `uv run hotels <command> --help` for each.
 

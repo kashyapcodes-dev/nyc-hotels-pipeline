@@ -117,7 +117,7 @@ class SystemRunner(CodeRunner):
 
         geo_quote = geosearch_fragment(ctx.snapshots.raw(primary.snapshot_id))
         self._location(task, ctx, t, primary, second, geo_quote)
-        record_stations(task.hotel_id, primary.geo, ctx, t)
+        record_stations(ctx.conn, ctx.fetcher.store, task.hotel_id, primary.geo, t)
         return None
 
     def _location(

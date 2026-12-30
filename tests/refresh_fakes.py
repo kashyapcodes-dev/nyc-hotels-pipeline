@@ -8,6 +8,7 @@ geocoder / transit datasets, cross-checked by a second system source. Then the g
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from pathlib import Path
 
 from evidence_fakes import EDISON
@@ -56,6 +57,17 @@ STATION_TEXT = "Times Sq-42 St, lines N Q R W 1 2 3 7, 40.7553, -73.9869"
 GTFS_TEXT = "Times Sq-42 St stop: N Q R"  # the cross-check's own words (copies are collapsed)
 
 
+@dataclass(frozen=True)
+class Station:
+    """The hotel's one station row as made before stations had complex ids."""
+
+    name: str = STATION
+    record: str = STATION_TEXT  # quoted by both claims
+    check: str = GTFS_TEXT
+    walk_minutes: int = 3
+    lines: tuple[str, ...] = ("N", "Q", "R")
+
+
 def gate_deps(engine: Engine, sources: SourcesConfig | None = None) -> gate.GateDeps:
     return gate.GateDeps(
         engine=engine,
@@ -90,6 +102,7 @@ def published_hotel(
     checks_at: tuple[str, str] = ("https://www.nyc.gov/edison", "https://www.expedia.com/e"),
     sources: SourcesConfig | None = None,
     geo_point: tuple[float, float] | None = None,
+    near: Station = Station(),
 ) -> tuple[uuid.UUID, dict[str, uuid.UUID]]:
     """Returns the hotel id and its claim ids by attribute; the hotel is `published`.
     `quotes` (attribute -> value, quote on `page`) defaults to Hotel Edison's facts."""
@@ -153,15 +166,18 @@ def published_hotel(
         rec.record_check(geo, system, point, geo_text, osm_snap, "agrees")
         hood = claim("neighborhood_id", hoods["midtown"], geo_text, geo_snap, system)
         rec.record_check(hood, system, hoods["midtown"], geo_text, osm_snap, "agrees")
-        place = NearbyPlaceRepo(conn).add_candidate(hid, PlaceKind.SUBWAY_STATION, STATION)
-        stations = put("https://data.ny.gov/stations.csv", STATION_TEXT)
-        gtfs = put("https://www.mta.info/gtfs/stops.txt", GTFS_TEXT)
-        station: list[tuple[str, JsonValue]] = [("walk_minutes", 3), ("lines", ["N", "Q", "R"])]
+        place = NearbyPlaceRepo(conn).add_candidate(hid, PlaceKind.SUBWAY_STATION, near.name)
+        stations = put("https://data.ny.gov/stations.csv", near.record)
+        gtfs = put("https://www.mta.info/gtfs/stops.txt", near.check)
+        station: list[tuple[str, JsonValue]] = [
+            ("walk_minutes", near.walk_minutes),
+            ("lines", list(near.lines)),
+        ]
         for attribute, value in station:
             cid = claim(
-                attribute, value, STATION_TEXT, stations, system, EntityType.NEARBY_PLACE, place
+                attribute, value, near.record, stations, system, EntityType.NEARBY_PLACE, place
             )
-            rec.record_check(cid, system, value, GTFS_TEXT, gtfs, "agrees")
+            rec.record_check(cid, system, value, near.check, gtfs, "agrees")
     result = gate.evaluate(hid, gate_deps(engine, sources))
     assert result.decision.value == "published", result
     return hid, ids

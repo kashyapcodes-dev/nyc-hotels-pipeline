@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 import pytest
 from typer.testing import CliRunner
 
-from nychotels.cli import app
+from nychotels.cli import app, pipeline
+from nychotels.pipeline import stations
+from nychotels.pipeline.stations import BackfillReport
 
 runner = CliRunner()
 
@@ -117,3 +121,17 @@ def test_run_places_only_is_listed_and_does_not_combine_with_replay() -> None:
     assert "--places-only" in runner.invoke(app, ["run", "--help"]).output
     both = runner.invoke(app, ["run", "--places-only", "--replay"])
     assert both.exit_code == 1 and "do not combine" in both.output
+
+
+def test_backfill_stations_prints_what_happened_to_each_hotel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    report = BackfillReport(recorded=["a"], skipped=["b"], left=[("c", "why not")])
+    monkeypatch.setattr(stations, "backfill", lambda _deps: report)  # no database is touched
+    # real tracing setup and shutdown would leak into the later span tests
+    monkeypatch.setattr(pipeline, "traced", nullcontext)
+    result = runner.invoke(app, ["backfill-stations"])
+    assert result.exit_code == 0, result.output
+    assert "a: stations recorded" in result.output
+    assert "c: left unchanged: why not" in result.output
+    assert "recorded 1  already current 1  left unchanged 1" in result.output

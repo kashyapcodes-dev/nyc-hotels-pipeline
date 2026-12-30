@@ -51,7 +51,6 @@ from nychotels.store.models import (
     Source,
     Task,
     Verification,
-    closest_station,
 )
 
 
@@ -129,13 +128,6 @@ class PublicationRepo:
             ).order_by(p.entity_type, p.attribute)
         )
         return [PolicyRow.model_validate(r._mapping) for r in rows]
-
-    def closest_station(self, hotel_id: uuid.UUID) -> uuid.UUID | None:
-        """The station the hotel is judged on; None when it has none."""
-        v = closest_station.c
-        return self.conn.execute(
-            select(v.place_id).where(v.hotel_id == hotel_id)
-        ).scalar_one_or_none()
 
     def live_claims(self, hotel_id: uuid.UUID) -> list[StoredClaim]:
         checks: dict[uuid.UUID, list[StoredCheck]] = {}

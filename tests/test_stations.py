@@ -72,7 +72,7 @@ def _record(db: Connection, tmp_path: Path, hid: uuid.UUID, point: Geo) -> Claim
         snapshots=fetcher.store,
     )
     tally = ClaimTally(ctx.recorder(), run_id=make_run(db, "system", hid))
-    record_stations(hid, point, ctx, tally)
+    record_stations(db, fetcher.store, hid, point, tally)
     return tally
 
 

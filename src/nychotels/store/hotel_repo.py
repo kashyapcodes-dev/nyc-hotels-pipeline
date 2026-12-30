@@ -38,6 +38,7 @@ from nychotels.store.models import (
     Source,
     Task,
     Verification,
+    closest_station,
 )
 
 
@@ -286,6 +287,24 @@ class NearbyPlaceRepo:
             )
         new_id = self.conn.execute(stmt.returning(NearbyPlace.id)).scalar_one_or_none()
         return new_id if new_id is not None else self.conn.execute(existing).scalar_one()
+
+    def closest_station(self, hotel_id: uuid.UUID) -> uuid.UUID | None:
+        """The station the hotel is judged on (`core.v_closest_station`); None when none."""
+        v = closest_station.c
+        return self.conn.execute(
+            select(v.place_id).where(v.hotel_id == hotel_id)
+        ).scalar_one_or_none()
+
+    def current_complexes(self, hotel_id: uuid.UUID) -> set[str]:
+        """Complex ids of the hotel's current subway rows (those with a distance)."""
+        found = self.conn.execute(
+            select(NearbyPlace.mta_complex_id).where(
+                NearbyPlace.hotel_id == hotel_id,
+                NearbyPlace.kind == PlaceKind.SUBWAY_STATION,
+                NearbyPlace.distance_m.is_not(None),
+            )
+        ).scalars()
+        return {c for c in found if c is not None}
 
     def station_at(self, hotel_id: uuid.UUID, rank: int) -> uuid.UUID | None:
         """The current station at this position (1 = closest) by distance, then complex id."""
