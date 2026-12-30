@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -45,11 +46,24 @@ def legacy(candidate: Candidate) -> Station:
     return Station(s.name, record, check, s.walk_minutes, s.lines)
 
 
+def full_column_row(candidate: Candidate) -> str:
+    """The stop's row as the dataset file had it before it was cut to six columns: more
+    columns, in another order, than today's."""
+    s, geo = candidate.station, candidate.station.geo
+    return (
+        f"R15,{s.complex_id},{s.complex_id},BMT,Broadway,{s.name},M,{' '.join(s.lines)},Subway,"
+        f"{geo.lat},{geo.lng},Uptown,Downtown,1,,,POINT ({geo.lng} {geo.lat})"
+    )
+
+
 def legacy_hotel(
-    engine: Engine, tmp_path: Path, rank: int = 1
+    engine: Engine, tmp_path: Path, rank: int = 1, *, old_rows: bool = False
 ) -> tuple[uuid.UUID, dict[str, uuid.UUID]]:
     """Published on the station at `rank` alone, with a summary published afterwards."""
-    near = legacy(station_candidates(HOTEL_POINT, 3)[rank - 1])
+    candidate = station_candidates(HOTEL_POINT, 3)[rank - 1]
+    near = legacy(candidate)
+    if old_rows:
+        near = replace(near, record=full_column_row(candidate))
     hid, ids = published_hotel(engine, tmp_path, near=near)
     with engine.begin() as db:
         q(
@@ -191,3 +205,15 @@ def test_a_stale_hotel_the_gate_would_change_is_rolled_back_and_reported(
     assert [slug for slug, _ in report.left] == ["hotel-edison"]
     assert report.left[0][1].startswith("gate refused")
     assert everything(engine) == before
+
+
+@pytest.mark.parametrize(("rank", "recorded"), [(1, ["hotel-edison"]), (2, [])])
+def test_ac6_a_quote_from_the_old_dataset_file_is_matched_by_its_stop(
+    engine: Engine, tmp_path: Path, rank: int, recorded: list[str]
+) -> None:
+    legacy_hotel(engine, tmp_path, rank, old_rows=True)
+
+    report = run(engine, tmp_path)
+
+    assert report.recorded == recorded
+    assert [slug for slug, _ in report.left] == ([] if recorded else ["hotel-edison"])

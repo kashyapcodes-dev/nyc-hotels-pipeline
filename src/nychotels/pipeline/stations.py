@@ -138,7 +138,7 @@ def _backfill_hotel(
     wanted = {c.station.complex_id for c in candidates}
     if NearbyPlaceRepo(conn).current_complexes(hotel_id) == wanted:
         return False
-    if not _published_on(conn, store, hotel_id, candidates[0]):
+    if not _published_on(conn, hotel_id, candidates[0]):
         raise _Left("the published station is not the computed closest")
     runs = AgentRunRepo(conn)
     run_id = runs.start(
@@ -159,16 +159,15 @@ def _backfill_hotel(
     return True
 
 
-def _published_on(
-    conn: Connection, store: SnapshotStore, hotel_id: uuid.UUID, closest: Candidate
-) -> bool:
-    """Whether the hotel's current station is `closest`: a live system claim on it quotes
-    exactly that stop's record. Names are not enough (same-named complexes exist)."""
+def _published_on(conn: Connection, hotel_id: uuid.UUID, closest: Candidate) -> bool:
+    """Whether the hotel's current station is `closest`: a live system claim on it quotes a
+    record with exactly that stop's coordinates. Names are not enough (same-named complexes
+    exist), and whole lines are not comparable: the dataset file's columns can change."""
     place = NearbyPlaceRepo(conn).closest_station(hotel_id)
-    stations = register_datasets(store)[Dataset.STATIONS]
-    record = csv_record(store.raw(stations.id), closest.station.geo)
     return any(
-        c.entity_id == place and c.author_role is AgentRole.SYSTEM and c.evidence_excerpt == record
+        c.entity_id == place
+        and c.author_role is AgentRole.SYSTEM
+        and csv_record(c.evidence_excerpt, closest.station.geo) is not None
         for c in ClaimReader(conn).live_for_hotel(hotel_id)
     )
 
