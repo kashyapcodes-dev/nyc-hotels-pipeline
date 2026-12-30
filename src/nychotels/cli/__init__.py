@@ -5,7 +5,7 @@ Each group is a module with its own Typer app; `render.py` holds the printed blo
 console entry point.
 
 Commands: `env check`, `db init|backup|restore|roles [--verify]`, `seed load|convert-kaggle`, `run`, `refresh`, `gather`,
-`verify`, `explain`, `review serve|backfill-notes`, `harness smoke`,
+`verify`, `explain`, `review serve|backfill-notes|accept-station`, `harness smoke`,
 `sources fetch|locate|refresh-places`, `eval run [--suite NAME]|compare`,
 `airports compute`, `audit report|backfill`,
 `retro run|list|accept|dismiss`.

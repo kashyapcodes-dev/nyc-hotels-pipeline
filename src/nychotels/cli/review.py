@@ -1,4 +1,5 @@
-"""`hotels review ...`: serve the review UI, backfill facts from past reviewer notes."""
+"""`hotels review ...`: serve the review UI, backfill facts from past reviewer notes, accept a
+left-out subway station."""
 
 from __future__ import annotations
 
@@ -13,7 +14,9 @@ from nychotels.pipeline.review import (
     DEFAULT_HOST,
     DEFAULT_PORT,
     ReviewDeps,
+    ReviewError,
     ServeRefused,
+    accept_station,
     check_serve,
 )
 from nychotels.settings import load_env_file, load_settings
@@ -58,3 +61,25 @@ def review_backfill_notes() -> None:
         f"notes read {out.notes_read}  with facts {out.notes_with_facts}  "
         f"hotels regated {out.hotels_regated}"
     )
+
+
+@app.command("accept-station")
+def review_accept_station(
+    slug: Annotated[str, typer.Argument(help="A published hotel.")],
+    rank: Annotated[int, typer.Option(help="2 or 3: the station's position by distance.")],
+    reason: Annotated[str, typer.Option(help="Reason tag, as in the review UI.")],
+    note: Annotated[str, typer.Option()] = "",
+) -> None:
+    """Accept a left-out 2nd or 3rd subway station. Needs REVIEWER_ID."""
+    settings = load_settings()
+    reviewer = (settings.runtime.reviewer_id or "").strip()
+    if not reviewer:
+        typer.echo("REVIEWER_ID is not set: resolutions must name a reviewer", err=True)
+        raise typer.Exit(code=1)
+    deps = ReviewDeps.from_settings(settings, reviewer, None)
+    try:
+        out = run_async_closing(accept_station(deps, slug, rank, reason, note))
+    except ReviewError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(out.message)

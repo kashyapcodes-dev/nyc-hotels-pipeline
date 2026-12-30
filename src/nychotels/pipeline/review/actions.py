@@ -23,6 +23,8 @@ decides as always; nothing here writes a domain column or publishes.
 - `reject_hotel`: refused while a task runs; every open item of the hotel -> `rejected`, its
   queued tasks dropped; hotel `rejected`.
 - `retry_task`: a `max_retries` item requeues its task's role. Item -> `approved` ("retried").
+- `accept_station`: a 2nd or 3rd subway station the gate left out (it raises no item): per
+  unaccepted fact, an item is added and approved at once with the system claim's value.
 
 Every resolution action is async (the UI awaits them all alike) and sets `resolved_by` to the
 reviewer id. Requeued work is drained by `hotels run`; nothing here runs an agent.
@@ -48,8 +50,10 @@ from nychotels.domain.fields import fields_gathered_by, get_field
 from nychotels.domain.ids import canonical_json
 from nychotels.domain.models import (
     AgentRole,
+    ClaimStatus,
     Decision,
     EntityType,
+    HotelStatus,
     NewClaim,
     ReviewReason,
     ReviewStatus,
@@ -69,7 +73,7 @@ from nychotels.pipeline.taskqueue import requeue
 from nychotels.sources.snapshots import Snapshot
 from nychotels.store.audit_repo import AuditRepo
 from nychotels.store.evidence_repo import ClaimReader, ClaimWriter
-from nychotels.store.hotel_repo import HotelRepo
+from nychotels.store.hotel_repo import HotelRepo, NearbyPlaceRepo
 from nychotels.store.pipeline_repo import TaskRepo
 from nychotels.store.review_repo import HintRepo, ReviewItemRow, ReviewRepo
 
@@ -78,6 +82,12 @@ log = get_logger(__name__)
 MAX_LINKS = 3
 ADDRESS = "address_line1"
 # computed from the address by the system step (geo, neighborhood, subway)
+STATION_FACTS = ("lines", "walk_minutes")
+# a fact not accepted says why in its item, as the gate would
+_WHY = {
+    ClaimStatus.CONFLICTED: ReviewReason.CONFLICT,
+    ClaimStatus.VERIFIED: ReviewReason.SINGLE_SOURCE,
+}
 SYSTEM_FIELDS = tuple((f.entity_type, f.attribute) for f in fields_gathered_by(AgentRole.SYSTEM))
 RUN_HINT = "Requeued work runs on the next `hotels run`; this UI never runs agents."
 
@@ -154,6 +164,64 @@ async def correct(
         )
     out = _after_value(deps, v.item.hotel_id, attribute, stale, "corrected")
     return await _after_publish(deps, v.item.hotel_id, out)
+
+
+async def accept_station(
+    deps: ReviewDeps, hotel_slug: str, rank: int, reason: str, note: str = ""
+) -> Resolution:
+    """Accept the 2nd or 3rd closest station of a published hotel: each fact not yet accepted
+    is restated from its system claim as the reviewer's own, then the gate runs once. `rank`
+    is the station's position by distance."""
+    tag = reason_tag(reason)
+    if rank not in (2, 3):
+        raise ReviewError("rank must be 2 or 3: the closest station has its own review items")
+    text = note.strip() or f"Accepted the station ranked {rank} by distance."
+    with deps.engine.begin() as conn:
+        _actor(deps, conn)
+        try:
+            hotel = HotelRepo(conn).get_by_slug(hotel_slug)
+        except LookupError as e:
+            raise ReviewError(str(e)) from None
+        if hotel.status is not HotelStatus.PUBLISHED:
+            raise ReviewError(f"{hotel_slug} is not published")
+        place = NearbyPlaceRepo(conn).station_at(hotel.id, rank)
+        if place is None:
+            raise ReviewError(f"{hotel_slug} has no station ranked {rank}")
+        # every item is resolved before the gate runs: it closes the open ones it does not raise
+        added = 0
+        for attribute in STATION_FACTS:
+            claims = ClaimReader(conn).live_for_entity(EntityType.NEARBY_PLACE, place, attribute)
+            if any(c.status is ClaimStatus.ACCEPTED for c in claims):
+                continue
+            system = [c for c in claims if c.author_role is AgentRole.SYSTEM]
+            if not system:
+                raise ReviewError(f"no live system claim for {attribute}")
+            claim = system[-1]  # the newest
+            item_id = ReviewRepo(conn).add(
+                hotel.id,
+                _WHY.get(claim.status, ReviewReason.LOW_CONFIDENCE),
+                claim.id,
+                {"attribute": attribute},
+            )
+            _resolve_with_claim(
+                deps,
+                conn,
+                view(conn, item_id),
+                ReviewStatus.APPROVED,
+                ReviewAction.APPROVE,
+                tag,
+                note,
+                entity_type=EntityType.NEARBY_PLACE,
+                entity_id=place,
+                value=claim.value,
+                text=text,
+                chosen_claim_id=claim.id,
+            )
+            added += 1
+        if not added:
+            raise ReviewError(f"the station ranked {rank} is already accepted")
+    out = _gate(deps, hotel.id, f"station ranked {rank}", "accepted")
+    return await _after_publish(deps, hotel.id, out)
 
 
 async def research_again(

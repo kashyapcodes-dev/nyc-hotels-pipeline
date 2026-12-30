@@ -287,6 +287,20 @@ class NearbyPlaceRepo:
         new_id = self.conn.execute(stmt.returning(NearbyPlace.id)).scalar_one_or_none()
         return new_id if new_id is not None else self.conn.execute(existing).scalar_one()
 
+    def station_at(self, hotel_id: uuid.UUID, rank: int) -> uuid.UUID | None:
+        """The current station at this position (1 = closest) by distance, then complex id."""
+        return self.conn.execute(
+            select(NearbyPlace.id)
+            .where(
+                NearbyPlace.hotel_id == hotel_id,
+                NearbyPlace.kind == PlaceKind.SUBWAY_STATION,
+                NearbyPlace.distance_m.is_not(None),
+            )
+            .order_by(NearbyPlace.distance_m, NearbyPlace.mta_complex_id)
+            .offset(rank - 1)
+            .limit(1)
+        ).scalar_one_or_none()
+
     def identity(self, place_id: uuid.UUID) -> tuple[PlaceKind, str]:
         """(kind, name) of a place row."""
         found = self.conn.execute(
