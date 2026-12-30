@@ -214,8 +214,8 @@ A hotel has up to three subway rows in `core.nearby_places`: the 3 station compl
 - **Retirement.** A station that leaves the 3 keeps its row, loses `distance_m` and has its claims superseded. A returning station reuses its row. A pre-022 row (no complex id) is adopted by the closest candidate of the same name.
 - **`core.v_closest_station(hotel_id, place_id)`**: the one definition of a hotel's closest station, ordered by `distance_m NULLS LAST, mta_complex_id, walk_minutes, id`. A measured row counts even without claims, so a rejected closest station is never replaced by the 2nd; an unmeasured (pre-022) row counts only while it has a live claim. SELECT to `app_pipeline` only.
 - **Verified.** A station row is `verified` only when both `lines` and `walk_minutes` are accepted. Only the closest is required to publish; a failing 2nd or 3rd stays `candidate` and raises no review item (`hotels review accept-station` accepts it).
-- **`content.v_published_hotels`**: `nearest_subway` is the first verified station by distance; new last column `subway_stations`, a JSON array of the verified stations, nearest first, entries `{name, lines, walk_minutes}`, `[]` when none. Existing columns keep their names and shapes.
-- **`content.v_public_provenance`** is unchanged: a station fact names its station in `place_name`. A left-out station that is still among the 3 keeps its facts listed with their status; a retired station's superseded claims are not listed.
+- **`content.v_published_hotels`**: `nearest_subway` is the first verified station by distance; new last column `subway_stations`, a JSON array of the verified stations, nearest first, entries `{name, lines, walk_minutes, place_id}` (`place_id` since migration 023: `core.nearby_places.id`, never NULL, stable per station complex), `[]` when none. Existing columns keep their names and shapes.
+- **`content.v_public_provenance`**: a station fact names its station in `place_name`; migration 023 appends the last column `place_id uuid`, the `nearby_places` row of a place fact (station or other place; matches `subway_stations[].place_id` and `v_published_places.place_id`), NULL for every other row. Two same-named stations are told apart by `place_id`. A left-out station that is still among the 3 keeps its facts listed with their status; a retired station's superseded claims are not listed.
 - **`pipeline.v_queue_summary`** (queue rule): among place claims only the closest station's re-queue a summary, and the summary input holds no other station.
 - **Trigger `claims_touch`** (on `evidence.claims`): fires only `WHEN (OLD.* IS DISTINCT FROM NEW.*)`, so a gate run that rewrites a claim unchanged does not bump `updated_at` and re-queue the hotel.
 
@@ -268,6 +268,7 @@ Migrations are plain SQL files `db/migrations/NNN_name.sql`, applied in order an
 | `019_retro_findings.sql` | 22 | `ops.retro_findings`, its guard trigger and grants (see Retro findings) |
 | `021_agent_run_web_searches.sql` | scout-empty fix | `pipeline.agent_runs.web_search_requests integer NOT NULL DEFAULT 0`: server-side searches (the `claude -p` backend searches inside the call, so `tool_calls` does not count them); telemetry only |
 | `022_subway_stations.sql` | issue #7 | `core.nearby_places.mta_complex_id, distance_m`; station uniqueness by complex; `core.v_closest_station`; `content.v_published_hotels` (`nearest_subway` by distance, appends `subway_stations`); `v_queue_summary` replaced; `claims_touch` recreated (see Subway stations) |
+| `023_station_place_id.sql` | issue #7 | `content.v_published_hotels` (`subway_stations` entries gain `place_id`); `v_public_provenance` appends `place_id` (see Subway stations) |
 
 ## Open decisions
 
